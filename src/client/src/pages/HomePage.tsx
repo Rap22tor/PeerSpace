@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchGroups } from "../api/group";
+import { useAuth } from "../auth/AuthContext";
 import { ApiError } from "../backendRaw";
+import { CreateGroupButton } from "../components/CreateGroupButton";
 import { GroupCard } from "../components/GroupCard";
 import { SearchInput } from "../components/SearchInput";
 import {
   SegmentedFilter,
   type FilterOption,
 } from "../components/SegmentedFilter";
+import { useToast } from "../toast/ToastContext";
 import { type CatalogGroupItem } from "../../../shared/groupTypes";
 
-// The landing page for signed-in users. The groups sections stay empty until
-// the group issues fill them with real data.
+// The landing page for signed-in users: a welcome header with the "Create group"
+// button, followed by the catalog of all groups.
 
 type VisibilityFilter = "all" | "public" | "private";
 
@@ -21,12 +24,15 @@ const VISIBILITY_OPTIONS: readonly FilterOption<VisibilityFilter>[] = [
 ];
 
 export function HomePage() {
-  //const { user } = useAuth();
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const [groups, setGroups] = useState<CatalogGroupItem[]>([]);
   const [filter, setFilter] = useState<VisibilityFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Bumped after a group is created, so the effect below loads the list again
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +62,7 @@ export function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [filter]);
+  }, [filter, reloadCount]);
 
   // Client-side filtering by title and tags for instant search feedback
   const visibleGroups = useMemo(() => {
@@ -76,9 +82,26 @@ export function HomePage() {
 
   return (
     <>
+      <section className="mb-8 flex flex-col items-start gap-4 md:flex-row md:justify-between">
+        <div>
+          <h1 className="mb-1 text-2xl leading-tight font-medium">
+            Welcome, {user?.username}
+          </h1>
+          <p className="text-muted">Find a study group or manage your own.</p>
+        </div>
+        <CreateGroupButton
+          onCreated={(group) => {
+            showToast(`Group “${group.title}” created.`);
+            setReloadCount((count) => {
+              return count + 1;
+            });
+          }}
+        />
+      </section>
+
       <section className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl leading-tight font-medium">All Groups</h1>
+          <h2 className="text-xl leading-tight font-medium">All Groups</h2>
           <p className="mt-1 text-muted">
             Browse public and private study groups across the platform.
           </p>

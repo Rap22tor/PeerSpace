@@ -62,6 +62,26 @@ export interface CreateGroupInput {
   ownerId: number;
 }
 
+// response body of GET /api/groups, shared so server and client agree on it
+export interface GroupListResponse {
+  groups: CatalogGroupItem[];
+}
+
+// response body of GET /api/groups/me
+export interface MyGroupsResponse {
+  groups: UserGroupCardItem[];
+}
+
+// response body of GET /api/groups/:id
+export interface GroupDetailResponse {
+  group: GroupDetail;
+}
+
+// response body of POST /api/groups: the new group with the creator's membership
+export interface CreateGroupResponse {
+  group: GroupWithMembership;
+}
+
 // can be used for updating group info
 export interface UpdateGroupMetadataInput {
   title: string;

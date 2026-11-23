@@ -1,18 +1,24 @@
+import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { createCommentSchema } from "../../shared/commentSchemas";
 import type { CommentWithAuthor } from "../../shared/commentTypes";
-import { groupListQuerySchema } from "../../shared/groupSchemas";
 import {
-  type UserGroupCardItem,
-  type CatalogGroupItem,
-  type GroupWithMembership,
-  type GroupDetail,
+  createGroupSchema,
+  groupListQuerySchema,
+} from "../../shared/groupSchemas";
+import type {
+  CreateGroupResponse,
+  GroupDetailResponse,
+  GroupListResponse,
+  GroupWithMembership,
+  MyGroupsResponse,
 } from "../../shared/groupTypes";
-import { Db } from "../db/database";
+import type { Db } from "../db/database";
 import { getUserId, requireAuth } from "../middleware/requireAuth";
 import {
-  getGroupWithUserMembership,
+  addGroup,
   getGroups,
+  getGroupWithUserMembership,
   getUserGroups,
 } from "../repositories/groupRepository";
 import { getGroupMembers } from "../repositories/groupMemberRepository";
@@ -24,30 +30,9 @@ import {
 import { parseBody } from "../validation/parseBody";
 import { parseIdParam } from "../validation/params";
 
-// Group endpoints. app.ts mounts this router at /api/groups, so paths here are
-// relative: router.get("/") answers GET /api/groups and router.get("/:groupId")
-// answers GET /api/groups/:groupId.
-//
-// Pattern for a new endpoint:
-//   - input:  parseBody(schema, req.body | req.query) for bodies and query strings,
-//             parseIdParam(req.params.groupId) for ids (both in ../validation/)
-//   - user:   getUserId(req) from ../middleware/requireAuth. Never take an
-//             owner or user id from the client.
-//   - data:   a function from ../repositories/, scoped to that user where needed
-//   - types:  put request and response types in src/shared/ and use them in
-//             src/client/src/api/group.ts
-
-// response body of GET /api/groups, shared so server and client agree on it
-interface GroupListResponse {
-  groups: CatalogGroupItem[];
-}
-
-interface MyGroupsResponse {
-  groups: UserGroupCardItem[];
-}
-
-interface GroupDetailResponse {
-  group: GroupDetail;
+// Code for joining a group. Generated here, never taken from the client.
+function generateInviteCode(): string {
+  return randomBytes(8).toString("base64url");
 }
 
 // Returns a group when the authenticated user may access its comments.
@@ -70,6 +55,16 @@ function getGroupForCommentAccess(
   return group;
 }
 
+// Group endpoints, mounted at /api/groups in app.ts (paths here are relative).
+//
+// Pattern for a new endpoint:
+//   - input:  parseBody(schema, req.body | req.query) for bodies and query strings,
+//             parseIdParam(req.params.groupId) for ids (both in ../validation/)
+//   - user:   getUserId(req) from ../middleware/requireAuth. Never take an
+//             owner or user id from the client.
+//   - data:   a function from ../repositories/, scoped to that user where needed
+//   - types:  put request and response types in src/shared/ and use them in
+//             src/client/src/api/group.ts
 export function groupRouter(db: Db): Router {
   const router = Router();
 
@@ -99,6 +94,37 @@ export function groupRouter(db: Db): Router {
       groups: getUserGroups(db, userId),
     };
     res.status(200).json(body);
+  });
+
+  // POST /api/groups
+  router.post("/", (req, res) => {
+    const result = parseBody(createGroupSchema, req.body);
+    if (!result.ok) {
+      res.status(400).json({ error: "Invalid input", fields: result.fields });
+      return;
+    }
+
+    // The owner always comes from the session, never from the request body.
+    const userId = getUserId(req);
+    const { title, description, tags, isPrivate, maxCapacity } = result.value;
+
+    const groupId = addGroup(db, {
+      title,
+      description,
+      tags,
+      isPrivate: isPrivate ? 1 : 0,
+      maxCapacity,
+      inviteCode: generateInviteCode(),
+      ownerId: userId,
+    });
+
+    const group = getGroupWithUserMembership(db, groupId, userId);
+    if (group === undefined) {
+      throw new Error(`Group ${groupId} was not found right after creating it`);
+    }
+
+    const body: CreateGroupResponse = { group };
+    res.status(201).json(body);
   });
 
   // GET /api/groups/:id
