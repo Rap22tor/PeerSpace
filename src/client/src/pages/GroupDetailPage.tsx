@@ -20,22 +20,10 @@ export function GroupDetailPage({
   currentUserId,
   currentUserMembershipStatus,
 }: GroupDetailPageProps) {
-  // 1.
   // useParam() gets :id param from URL,
-  // useState creates 4 states: group data, loading flag, not found flag, error message
   const { id } = useParams();
-
-  // Read signed-in user from AuthContext so admin and membership checks work automatically.
   const { user, status: authStatus } = useAuth();
-
-  // Server auth routes return `{ user: { id, email, username } }`.
   const resolvedUserId = currentUserId ?? (user as { id?: number } | null)?.id;
-
-  //2.
-  // setGroup(data/null) saves loaded group data
-  // setNotFound(true/false) - 'not found' switcher
-  // setErrorMessage() - error text message
-  // setLoading(true/false) - loading indicator switcher
 
   const numericId = Number(id);
   const idIsValid = // Reject non-positive integers or strings with trailing characters (e.g. "12abc")
@@ -50,30 +38,21 @@ export function GroupDetailPage({
   const [loadedForId, setLoadedForId] = useState<string | undefined>(undefined);
   const [sessions] = useState<StudySession[]>([]);
   const [comments] = useState<CommentWithAuthor[]>([]);
+  const [commentInput, setCommentInput] = useState<string>("");
   const loading = idIsValid && loadedForId !== id;
 
   useEffect(() => {
-    // Reject non-positive integers or strings with trailing characters (e.g. "12abc").
     if (!idIsValid || !id) {
-      return; // no query sent to server
+      return; // early return so no invalid queries are triggered
     }
 
-    // 'cancelled' flag: ignore late responses if the component unmounts or id changes
-    let cancelled = false;
-
-    fetchGroupById(numericId) // GET /api/groups/:id with get(...) from backendRaw.ts, returns response.group
-      .then((data) => {
-        if (cancelled) {
-          return;
-        }
+    fetchGroupById(numericId)
+      .then((groupDetail) => {
         setNotFound(false);
         setErrorMessage(null);
-        setGroup(data); // passing the data into the group
+        setGroup(groupDetail); // passing the data into the group
       })
       .catch((err: unknown) => {
-        if (cancelled) {
-          return;
-        }
         setGroup(null);
         if (err instanceof ApiError && err.status === 404) {
           setNotFound(true);
@@ -87,17 +66,10 @@ export function GroupDetailPage({
         }
       })
       .finally(() => {
-        if (!cancelled) {
-          setLoadedForId(id);
-        }
+        setLoadedForId(id);
       });
-
-    return () => {
-      cancelled = true; // cleanup before next call
-    };
   }, [id, idIsValid, numericId]);
 
-  // 3.
   if (!idIsValid) {
     return (
       <section className="rounded-xl border border-line p-6 shadow-xs">
@@ -166,7 +138,6 @@ export function GroupDetailPage({
     );
   }
 
-  // 4.
   const isPrivate = group.is_private === 1;
   const matchedMember =
     resolvedUserId !== undefined
@@ -175,9 +146,9 @@ export function GroupDetailPage({
         })
       : undefined;
 
-  const isAdmin = matchedMember?.role === "admin"; // if the confirmed User is an Admin
+  const isAdmin = matchedMember?.role === "admin";
   const effectiveStatus =
-    currentUserMembershipStatus ?? (matchedMember ? "approved" : null); // who is the User: member, undefined (not a member), admin
+    currentUserMembershipStatus ?? (matchedMember ? "approved" : null);
   const tagList = group.tags
     ? group.tags // casts tags string into tagList
         .split(",")
@@ -192,6 +163,9 @@ export function GroupDetailPage({
   const handleEditSession = (_sessionId: number) => {};
   const handleDeleteSession = (_sessionId: number) => {};
   const handleDeleteComment = (_commentId: number) => {};
+  const handleAddComment = () => {
+    console.log("Add comment");
+  };
 
   return (
     <div className="space-y-6">
@@ -207,7 +181,7 @@ export function GroupDetailPage({
       {/* Use md:grid-cols-3 so the 2/3 + 1/3 column split stays intact on tablets and up. */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <div className="space-y-6 md:col-span-2">
-          <article className="rounded-xl border border-line bg-fg/[0.02] p-6 shadow-xs transition hover:border-current/25">
+          <article className="rounded-xl border border-line bg-fg/2 p-6 shadow-xs transition hover:border-current/25">
             <div className="flex items-start justify-between gap-4">
               <h1 className="text-2xl font-semibold tracking-tight">
                 {group.title}
@@ -246,7 +220,7 @@ export function GroupDetailPage({
             )}
           </article>
 
-          <section className="rounded-xl border border-line p-6 shadow-xs">
+          <section className="rounded-xl border border-line p-6 shadow-xs transition hover:border-current/25">
             <h2 className="mb-4 text-lg font-medium">Study Sessions</h2>
 
             {sessions.length === 0 ? (
@@ -267,7 +241,7 @@ export function GroupDetailPage({
             )}
           </section>
 
-          <section className="rounded-xl border border-line p-6 shadow-xs">
+          <section className="rounded-xl border border-line p-6 shadow-xs transition hover:border-current/25">
             <h2 className="mb-4 text-lg font-medium">Comments</h2>
 
             {comments.length === 0 ? (
@@ -291,11 +265,24 @@ export function GroupDetailPage({
                 })}
               </ul>
             )}
+
+            <input
+              className="mt-4 w-full rounded-xl border border-line p-4 shadow-xs"
+              placeholder="Enter a comment.."
+              value={commentInput}
+              onChange={(e) => setCommentInput(e.target.value)}
+            />
+
+            {commentInput && (
+              <div className="mt-4">
+                <Button onClick={handleAddComment}>Send Comment</Button>
+              </div>
+            )}
           </section>
         </div>
 
         <aside className="space-y-6 md:col-span-1">
-          <section className="rounded-xl border border-line bg-fg/[0.02] p-5 shadow-xs">
+          <section className="rounded-xl border border-line bg-fg/2 p-5 shadow-xs">
             {isAdmin ? (
               <ButtonLink to={`/groups/${group.group_id}/edit`}>
                 Edit Group
