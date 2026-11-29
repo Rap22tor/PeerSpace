@@ -28,3 +28,31 @@ export function addComment(db: Db, data: CreateCommentInput): number {
   const result = statement.run(data.groupId, data.userId, data.content);
   return Number(result.lastInsertRowid);
 }
+
+// Deletes a comment only when the requester is its author or an approved group admin.
+export function deleteComment(
+  db: Db,
+  groupId: number,
+  commentId: number,
+  userId: number,
+): number {
+  const statement = db.prepare(`
+    DELETE FROM comments
+    WHERE comment_id = ? AND group_id = ?
+      AND (
+        user_id = ?
+        OR EXISTS (
+          SELECT 1
+          FROM group_members
+          WHERE group_members.group_id = comments.group_id
+            AND group_members.user_id = ?
+            AND group_members.role = 'admin'
+            AND group_members.status = 'approved'
+        )
+      )
+  `);
+
+  // Returns zero when the comment is absent or the requester lacks permission.
+  const result = statement.run(commentId, groupId, userId, userId);
+  return result.changes;
+}

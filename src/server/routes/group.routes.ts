@@ -1,13 +1,26 @@
 import { Router } from "express";
+import { createCommentSchema } from "../../shared/commentSchemas";
+import type { CommentWithAuthor } from "../../shared/commentTypes";
 import { groupListQuerySchema } from "../../shared/groupSchemas";
 import {
   type UserGroupCardItem,
   type CatalogGroupItem,
+  type GroupWithMembership,
 } from "../../shared/groupTypes";
 import { Db } from "../db/database";
 import { getUserId, requireAuth } from "../middleware/requireAuth";
-import { getGroups, getUserGroups } from "../repositories/groupRepository";
+import {
+  getGroupWithUserMembership,
+  getGroups,
+  getUserGroups,
+} from "../repositories/groupRepository";
+import {
+  addComment,
+  deleteComment,
+  getGroupComments,
+} from "../repositories/commentRepository";
 import { parseBody } from "../validation/parseBody";
+import { parseIdParam } from "../validation/params";
 
 // Group endpoints. app.ts mounts this router at /api/groups, so paths here are
 // relative: router.get("/") answers GET /api/groups and router.get("/:groupId")
@@ -29,6 +42,26 @@ interface GroupListResponse {
 
 interface MyGroupsResponse {
   groups: UserGroupCardItem[];
+}
+
+// Returns a group when the authenticated user may access its comments.
+function getGroupForCommentAccess(
+  db: Db,
+  groupId: number,
+  userId: number,
+): GroupWithMembership | undefined {
+  // Loads the group together with the signed-in user's membership information
+  const group = getGroupWithUserMembership(db, groupId, userId);
+  if (!group) {
+    return undefined;
+  }
+
+  // Private groups are visible to approved members only
+  if (group.is_private === 1 && group.status !== "approved") {
+    return undefined;
+  }
+
+  return group;
 }
 
 export function groupRouter(db: Db): Router {
@@ -60,6 +93,97 @@ export function groupRouter(db: Db): Router {
       groups: getUserGroups(db, userId),
     };
     res.status(200).json(body);
+  });
+
+  // GET /api/groups/:id/comments
+  router.get("/:id/comments", (req, res) => {
+    // Parses the group ID from the route.
+    const groupId = parseIdParam(req.params.id);
+    if (groupId === undefined) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Gets the signed-in user's ID from the server-side session.
+    const userId = getUserId(req);
+    // Ensures the group exists and is visible to this user.
+    const group = getGroupForCommentAccess(db, groupId, userId);
+    if (!group) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Returns comments with their authors in chronological order.
+    const comments: CommentWithAuthor[] = getGroupComments(db, group.group_id);
+    res.status(200).json({ comments });
+  });
+
+  // POST /api/groups/:id/comments
+  router.post("/:id/comments", (req, res) => {
+    // Parses the group ID from the route.
+    const groupId = parseIdParam(req.params.id);
+    if (groupId === undefined) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Gets the signed-in user's ID from the server-side session.
+    const userId = getUserId(req);
+    // Ensures the group exists and is visible to this user.
+    const group = getGroupForCommentAccess(db, groupId, userId);
+    if (!group) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Allows comment creation only for approved group members.
+    if (group.status !== "approved") {
+      res.status(403).json({ error: "You must be an approved member to comment" });
+      return;
+    }
+
+    // Validates and trims the submitted comment text after access is confirmed.
+    const result = parseBody(createCommentSchema, req.body);
+    if (!result.ok) {
+      res.status(400).json({ error: "Invalid input", fields: result.fields });
+      return;
+    }
+
+    // Inserts the comment using the session user ID, never a body-supplied ID.
+    const commentId = addComment(db, {
+      groupId: group.group_id,
+      userId,
+      content: result.value.content,
+    });
+    res.status(201).json({ commentId });
+  });
+
+  // DELETE /api/groups/:id/comments/:commentId
+  router.delete("/:id/comments/:commentId", (req, res) => {
+    // Parses the group ID from the route.
+    const groupId = parseIdParam(req.params.id);
+    if (groupId === undefined) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Parses the comment ID from the route.
+    const commentId = parseIdParam(req.params.commentId);
+    if (commentId === undefined) {
+      res.status(404).json({ error: "Comment not found" });
+      return;
+    }
+
+    // Gets the signed-in user's ID from the server-side session.
+    const userId = getUserId(req);
+    // Deletes only if the requester is the author or an approved group admin.
+    const deletedRows = deleteComment(db, groupId, commentId, userId);
+    if (deletedRows === 0) {
+      res.status(404).json({ error: "Comment not found" });
+      return;
+    }
+
+    res.status(204).end();
   });
 
   return router;
