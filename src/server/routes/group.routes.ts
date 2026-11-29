@@ -138,7 +138,9 @@ export function groupRouter(db: Db): Router {
 
     // Allows comment creation only for approved group members.
     if (group.status !== "approved") {
-      res.status(403).json({ error: "You must be an approved member to comment" });
+      res
+        .status(403)
+        .json({ error: "You must be an approved member to comment" });
       return;
     }
 
