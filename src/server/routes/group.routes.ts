@@ -104,6 +104,7 @@ export function groupRouter(db: Db): Router {
         ...groupSummary,
         member_count: members.length,
         members,
+        membership_status: groupRow.status ?? null,
       },
     };
 

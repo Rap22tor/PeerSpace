@@ -1,88 +1,50 @@
+import { Link } from "react-router";
 import type {
   GroupSummary,
-  GroupWithMembership,
-  UserGroupItem,
+  MembershipStatus,
 } from "../../../shared/groupTypes";
-import { Link } from "react-router";
+import { parseTags } from "../utils/tags";
+import { VisibilityBadge } from "./VisibilityBadge";
 
-type GroupCardData = GroupSummary | UserGroupItem | GroupWithMembership;
-
-// casts different group types ito the same type
 interface GroupCardProps {
-  group: GroupCardData;
-  memberCount?: number;
-  membershipStatus?: "approved" | "pending" | null;
-}
-
-// gets the User's membership status in a group
-function resolveMembershipStatus(
-  group: GroupCardData,
-  explicitStatus?: "approved" | "pending" | null,
-): "approved" | "pending" | null {
-  if (explicitStatus !== undefined) {
-    return explicitStatus;
-  }
-  if ("status" in group) {
-    return group.status ?? null;
-  }
-  return null;
+  group: GroupSummary;
+  memberCount: number;
+  membershipStatus: MembershipStatus;
 }
 
 export function GroupCard({
   group,
-  memberCount = 0,
+  memberCount,
   membershipStatus,
 }: GroupCardProps) {
   const isPrivate = group.is_private === 1;
-  const effectiveStatus = resolveMembershipStatus(group, membershipStatus);
-
-  const isApprovedMember = effectiveStatus === "approved";
-  const isPendingRequest = effectiveStatus === "pending";
-  const canSeeMemberCount = !isPrivate || isApprovedMember;
-
-  const tagList = group.tags
-    ? group.tags
-        .split(",")
-        .map((tag) => {
-          return tag.trim();
-        })
-        .filter(Boolean)
-    : [];
+  // GET /api/groups/:id answers 404 for a private group unless you are an
+  // approved member, so those cards are not links.
+  const canViewDetails = !isPrivate || membershipStatus === "approved";
+  const tags = parseTags(group.tags);
 
   let statusLabel: string | null = null;
-  if (isApprovedMember) {
+  if (membershipStatus === "approved") {
     statusLabel = "You are a member";
-  } else if (isPendingRequest) {
+  } else if (membershipStatus === "pending") {
     statusLabel = "Request sent";
   }
 
-  return (
-    <Link
-      to={`/groups/${group.group_id}`}
-      className="flex h-full flex-col justify-between rounded-xl border border-current/15 p-5 shadow-xs transition hover:border-current/30"
-    >
+  const content = (
+    <>
       <div>
         <div className="mb-3 flex items-start justify-between gap-3">
           <h2 className="text-lg leading-snug font-medium">{group.title}</h2>
-
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-              isPrivate
-                ? "bg-warning-soft text-warning"
-                : "bg-success-soft text-success"
-            }`}
-          >
-            {isPrivate ? "Private" : "Public"}
-          </span>
+          <VisibilityBadge isPrivate={isPrivate} />
         </div>
 
         {group.description && (
           <p className="mb-4 text-sm text-muted">{group.description}</p>
         )}
 
-        {tagList.length > 0 && (
+        {tags.length > 0 && (
           <div className="mb-4 flex flex-wrap gap-1.5">
-            {tagList.map((tag) => {
+            {tags.map((tag) => {
               return (
                 <span
                   key={tag}
@@ -98,15 +60,30 @@ export function GroupCard({
 
       <div className="flex min-h-5 flex-wrap items-center justify-between gap-2 border-t border-current/10 pt-3 text-xs text-muted">
         <span>
-          {canSeeMemberCount
-            ? `${memberCount}/${group.max_capacity} members`
-            : ""}
+          {canViewDetails ? `${memberCount}/${group.max_capacity} members` : ""}
         </span>
 
         {statusLabel && (
           <span className="font-medium text-current">{statusLabel}</span>
         )}
       </div>
+    </>
+  );
+
+  if (!canViewDetails) {
+    return (
+      <article className="flex h-full flex-col justify-between rounded-xl border border-current/15 p-5 shadow-xs">
+        {content}
+      </article>
+    );
+  }
+
+  return (
+    <Link
+      to={`/groups/${group.group_id}`}
+      className="flex h-full flex-col justify-between rounded-xl border border-current/15 p-5 shadow-xs transition hover:border-current/30"
+    >
+      {content}
     </Link>
   );
 }
