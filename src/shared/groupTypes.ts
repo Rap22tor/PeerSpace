@@ -31,7 +31,6 @@ export interface UserGroupCardItem extends UserGroupItem {
   member_count: number;
 }
 
-// TO DELETE LATER (?)
 // basic group info + membership info (role, request status, joined_at datetime)
 // for getGroupWithUserMembership, so null is necessary if User is not in the group
 export interface GroupWithMembership extends GroupSummary {
