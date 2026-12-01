@@ -1,3 +1,5 @@
+import type { ApprovedGroupMemberItem } from "./groupMemberTypes";
+
 // basic type
 export interface GroupSummary {
   group_id: number;
@@ -10,11 +12,27 @@ export interface GroupSummary {
   created_at: string;
 }
 
+// null means the user has no membership or request
+export type MembershipStatus = "approved" | "pending" | null;
+
 // Catalog item for HomePage: group fields + approved members count + current user's status
 // used in fetchGroups(), getGroups()
 export interface CatalogGroupItem extends GroupSummary {
   member_count: number;
-  membership_status: "approved" | "pending" | null;
+  membership_status: MembershipStatus;
+}
+
+// Detailed group payload returned by GET /api/groups/:id (never includes invite_code).
+export interface GroupDetail extends GroupSummary {
+  member_count: number;
+  members: ApprovedGroupMemberItem[];
+  // The current user's own status. `members` only lists approved members.
+  membership_status: MembershipStatus;
+}
+
+// User group item for GroupsPage: membership fields + approved member count
+export interface UserGroupCardItem extends UserGroupItem {
+  member_count: number;
 }
 
 // TO DELETE LATER (?)
@@ -24,11 +42,6 @@ export interface UserGroupItem extends GroupSummary {
   role: "admin" | "member";
   status: "approved" | "pending";
   joined_at: string;
-}
-
-// User group item for GroupsPage: membership fields + approved member count
-export interface UserGroupCardItem extends UserGroupItem {
-  member_count: number;
 }
 
 // basic group info + membership info (role, request status, joined_at datetime)
