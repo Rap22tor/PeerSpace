@@ -3,6 +3,13 @@ import request from "supertest";
 import type { Db } from "../../src/server/db/database";
 import { openDb } from "../../src/server/db/database";
 import { createApp } from "../../src/server/app";
+import {
+  addMembership,
+  asRecord,
+  createGroup,
+  readValidationResponse,
+  registerUser,
+} from "./helpers";
 
 // Exercises the study-session API permissions, validation, and response shapes.
 describe("study session API", () => {
@@ -27,75 +34,23 @@ describe("study session API", () => {
     pendingMember = request.agent(app);
     outsider = request.agent(app);
 
-    adminId = await registerUser(admin, "session-admin");
-    memberId = await registerUser(member, "session-member");
-    pendingMemberId = await registerUser(pendingMember, "session-pending");
-    await registerUser(outsider, "session-outsider");
+    adminId = await registerUser(db, admin, "session-admin");
+    memberId = await registerUser(db, member, "session-member");
+    pendingMemberId = await registerUser(db, pendingMember, "session-pending");
+    await registerUser(db, outsider, "session-outsider");
 
-    groupId = createGroup(adminId, "session-group");
-    otherGroupId = createGroup(adminId, "other-session-group");
-    addMembership(groupId, adminId, "admin", "approved");
-    addMembership(otherGroupId, adminId, "admin", "approved");
-    addMembership(groupId, memberId, "member", "approved");
-    addMembership(groupId, pendingMemberId, "member", "pending");
+    groupId = createGroup(db, adminId, "session-group");
+    otherGroupId = createGroup(db, adminId, "other-session-group");
+    addMembership(db, groupId, adminId, "admin", "approved");
+    addMembership(db, otherGroupId, adminId, "admin", "approved");
+    addMembership(db, groupId, memberId, "member", "approved");
+    addMembership(db, groupId, pendingMemberId, "member", "pending");
   });
 
   // Closes the isolated in-memory database after each test.
   afterEach(() => {
     db.close();
   });
-
-  // Registers a test user and returns the ID authenticated in its agent.
-  async function registerUser(
-    agent: ReturnType<typeof request.agent>,
-    username: string,
-  ): Promise<number> {
-    const response = await agent.post("/api/register").send({
-      username,
-      email: `${username}@example.com`,
-      password: "Password123",
-    });
-
-    expect(response.status).toBe(201);
-    const user = db
-      .prepare("SELECT user_id FROM users WHERE username = ?")
-      .get(username) as { user_id: number } | undefined;
-    if (!user) {
-      throw new Error("Registered test user could not be loaded");
-    }
-    return user.user_id;
-  }
-
-  // Creates a group owned by the supplied test user.
-  function createGroup(ownerId: number, inviteCode: string): number {
-    const result = db
-      .prepare(
-        `
-        INSERT INTO groups (
-          title, description, tags, is_private, max_capacity, invite_code, owner_id
-        )
-        VALUES (?, NULL, NULL, 0, 10, ?, ?)
-      `,
-      )
-      .run("Study group", inviteCode, ownerId);
-
-    return Number(result.lastInsertRowid);
-  }
-
-  // Adds a test membership with the requested role and approval status.
-  function addMembership(
-    targetGroupId: number,
-    userId: number,
-    role: "admin" | "member",
-    status: "approved" | "pending",
-  ): void {
-    db.prepare(
-      `
-      INSERT INTO group_members (group_id, user_id, role, status)
-      VALUES (?, ?, ?, ?)
-    `,
-    ).run(targetGroupId, userId, role, status);
-  }
 
   // Inserts a scheduled session directly for tests that need an existing record.
   function createSession(
@@ -123,14 +78,6 @@ describe("study session API", () => {
         .get(sessionId),
     );
     return typeof row?.title === "string" ? row.title : undefined;
-  }
-
-  // Narrows parsed JSON objects before test assertions inspect their fields.
-  function asRecord(value: unknown): Record<string, unknown> | undefined {
-    if (typeof value !== "object" || value === null || Array.isArray(value)) {
-      return undefined;
-    }
-    return value as Record<string, unknown>;
   }
 
   // Reads a session object from an API response after checking its field types.
@@ -175,24 +122,6 @@ describe("study session API", () => {
       throw new Error("Invalid study session list response");
     }
     return body.sessions.map(readSession);
-  }
-
-  // Parses a validation response into its error message and field messages.
-  function readValidationResponse(responseText: string) {
-    const body = asRecord(JSON.parse(responseText) as unknown);
-    const fields = body ? asRecord(body.fields) : undefined;
-    if (!body || typeof body.error !== "string" || !fields) {
-      throw new Error("Invalid validation error response");
-    }
-
-    const fieldMessages: Record<string, string> = {};
-    for (const [name, message] of Object.entries(fields)) {
-      if (typeof message !== "string") {
-        throw new Error("Invalid validation field message");
-      }
-      fieldMessages[name] = message;
-    }
-    return { error: body.error, fields: fieldMessages };
   }
 
   // Requires authentication before any session list is returned.

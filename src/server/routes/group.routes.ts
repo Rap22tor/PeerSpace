@@ -30,6 +30,7 @@ import { getGroupMembers } from "../repositories/groupMemberRepository";
 import {
   addComment,
   deleteComment,
+  getCommentAuthorId,
   getGroupComments,
 } from "../repositories/commentRepository";
 import {
@@ -155,7 +156,9 @@ export function groupRouter(db: Db): Router {
     // parseIdParam returns a positive integer or undefined.
     const groupId = parseIdParam(req.params.id);
     if (groupId === undefined) {
-      res.status(404).json({ error: "Group not found" });
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
       return;
     }
 
@@ -196,7 +199,9 @@ export function groupRouter(db: Db): Router {
     // Parses the group ID from the route.
     const groupId = parseIdParam(req.params.id);
     if (groupId === undefined) {
-      res.status(404).json({ error: "Group not found" });
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
       return;
     }
 
@@ -219,7 +224,9 @@ export function groupRouter(db: Db): Router {
     // Parses the group ID from the route.
     const groupId = parseIdParam(req.params.id);
     if (groupId === undefined) {
-      res.status(404).json({ error: "Group not found" });
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
       return;
     }
 
@@ -261,26 +268,50 @@ export function groupRouter(db: Db): Router {
     // Parses the group ID from the route.
     const groupId = parseIdParam(req.params.id);
     if (groupId === undefined) {
-      res.status(404).json({ error: "Group not found" });
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
       return;
     }
 
     // Parses the comment ID from the route.
     const commentId = parseIdParam(req.params.commentId);
     if (commentId === undefined) {
-      res.status(404).json({ error: "Comment not found" });
+      res.status(400).json({
+        error: "Invalid input",
+        fields: { commentId: "Invalid comment id" },
+      });
       return;
     }
 
     // Gets the signed-in user's ID from the server-side session.
     const userId = getUserId(req);
-    // Deletes only if the requester is the author or an approved group admin.
-    const deletedRows = deleteComment(db, groupId, commentId, userId);
-    if (deletedRows === 0) {
+    // Ensures the group exists and is visible to this user.
+    const group = getGroupForCommentAccess(db, groupId, userId);
+    if (!group) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Comment has to be in this group
+    const authorId = getCommentAuthorId(db, group.group_id, commentId);
+    if (authorId === undefined) {
       res.status(404).json({ error: "Comment not found" });
       return;
     }
 
+    // Author or admin only
+    const isAuthor = authorId === userId;
+    const isAdmin = group.status === "approved" && group.role === "admin";
+    if (!isAuthor && !isAdmin) {
+      res.status(403).json({
+        error:
+          "Only the comment author or a group admin can delete this comment",
+      });
+      return;
+    }
+
+    deleteComment(db, group.group_id, commentId);
     res.status(204).end();
   });
 
