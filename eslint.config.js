@@ -59,10 +59,7 @@ export default defineConfig(
       "arrow-body-style": ["error", "always"],
       eqeqeq: ["error", "always"],
       // Express error handlers need all four parameters, even if `_next` is unused.
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        { argsIgnorePattern: "^_" },
-      ],
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
     },
   },
 );

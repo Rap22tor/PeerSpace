@@ -17,11 +17,7 @@ interface CreateGroupDialogProps {
   onCreated?: (group: GroupWithMembership) => void; // callback
 }
 
-export function CreateGroupDialog({
-  open,
-  onClose,
-  onCreated,
-}: CreateGroupDialogProps) {
+export function CreateGroupDialog({ open, onClose, onCreated }: CreateGroupDialogProps) {
   async function handleCreate(input: CreateGroupRequest) {
     const group = await createGroup(input);
     onCreated?.(group);

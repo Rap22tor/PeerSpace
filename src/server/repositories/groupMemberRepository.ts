@@ -1,14 +1,8 @@
 import { Db } from "../db/database";
-import {
-  ApprovedGroupMemberItem,
-  PendingMembershipRequestItem,
-} from "../../shared/groupMemberTypes";
+import { ApprovedGroupMemberItem, PendingMembershipRequestItem } from "../../shared/groupMemberTypes";
 
 // Get group members list (only 'approved' status)
-export function getGroupMembers(
-  db: Db,
-  groupId: number,
-): ApprovedGroupMemberItem[] {
+export function getGroupMembers(db: Db, groupId: number): ApprovedGroupMemberItem[] {
   const statement = db.prepare(`
     SELECT 
       u.user_id, 
@@ -25,10 +19,7 @@ export function getGroupMembers(
 }
 
 // Get open join requests of a group (only 'pending' status), oldest first
-export function getPendingRequests(
-  db: Db,
-  groupId: number,
-): PendingMembershipRequestItem[] {
+export function getPendingRequests(db: Db, groupId: number): PendingMembershipRequestItem[] {
   const statement = db.prepare(`
     SELECT
       gm.membership_id,
@@ -68,15 +59,11 @@ export function approveMember(db: Db, groupId: number, userId: number): number {
     SET status = 'approved'
     WHERE group_id = ? AND user_id = ? AND status = 'pending'
   `);
-  return statement.run(groupId, userId).changes; 
+  return statement.run(groupId, userId).changes;
 }
 
 // Decline new request OR remove a member from a group
-export function removeGroupMember(
-  db: Db,
-  groupId: number,
-  userId: number,
-): number {
+export function removeGroupMember(db: Db, groupId: number, userId: number): number {
   const statement = db.prepare(`
     DELETE FROM group_members 
     WHERE group_id = ? AND user_id = ?

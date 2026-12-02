@@ -106,10 +106,7 @@ export function RegisterPage() {
     );
 
   return (
-    <AuthLayout
-      title="Create your account"
-      subtitle="Get started with PeerSpace"
-    >
+    <AuthLayout title="Create your account" subtitle="Get started with PeerSpace">
       <form
         className="flex flex-col gap-5"
         noValidate
@@ -160,9 +157,7 @@ export function RegisterPage() {
             describedBy={password === "" ? undefined : rulesId}
             error={errors.password}
           />
-          {password === "" ? null : (
-            <PasswordRules id={rulesId} password={password} />
-          )}
+          {password === "" ? null : <PasswordRules id={rulesId} password={password} />}
         </div>
         <Button>{submitting ? "Creating account…" : "Create account"}</Button>
       </form>

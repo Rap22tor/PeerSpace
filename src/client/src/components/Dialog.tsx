@@ -8,11 +8,7 @@ interface DialogProps {
 }
 
 // True when the point is on the backdrop. event.target is not enough, the dialog's own scrollbar targets it too.
-function isOutsideBox(
-  dialog: HTMLDialogElement,
-  x: number,
-  y: number,
-): boolean {
+function isOutsideBox(dialog: HTMLDialogElement, x: number, y: number): boolean {
   const box = dialog.getBoundingClientRect();
   return x < box.left || x > box.right || y < box.top || y > box.bottom;
 }
@@ -42,11 +38,7 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-md border border-line bg-page p-0 text-fg backdrop:bg-scrim"
       onClose={onClose}
       onMouseDown={(event) => {
-        pressedOnBackdrop.current = isOutsideBox(
-          event.currentTarget,
-          event.clientX,
-          event.clientY,
-        );
+        pressedOnBackdrop.current = isOutsideBox(event.currentTarget, event.clientX, event.clientY);
       }}
       onClick={(event) => {
         const startedOnBackdrop = pressedOnBackdrop.current;

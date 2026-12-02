@@ -63,9 +63,7 @@ export function TextField({
       <label className="text-small font-medium text-muted" htmlFor={id}>
         {label}
       </label>
-      <div
-        className={`flex items-center gap-2 border-b transition-colors ${controlState}`}
-      >
+      <div className={`flex items-center gap-2 border-b transition-colors ${controlState}`}>
         <input
           id={id}
           ref={ref}
@@ -79,9 +77,7 @@ export function TextField({
           placeholder={placeholder}
           autoFocus={autoFocus}
           aria-invalid={hasError ? true : undefined}
-          aria-describedby={
-            describedIds.length > 0 ? describedIds.join(" ") : undefined
-          }
+          aria-describedby={describedIds.length > 0 ? describedIds.join(" ") : undefined}
         />
         {valid && !hasError ? (
           <span className="flex text-accent">

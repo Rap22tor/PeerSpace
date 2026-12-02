@@ -51,11 +51,7 @@ export function AddCommentForm({ groupId, onAdded }: AddCommentFormProps) {
           setComment(event.target.value);
         }}
       />
-      {trimmed && (
-        <Button disabled={submitting}>
-          {submitting ? "Sending…" : "Send Comment"}
-        </Button>
-      )}
+      {trimmed && <Button disabled={submitting}>{submitting ? "Sending…" : "Send Comment"}</Button>}
     </form>
   );
 }

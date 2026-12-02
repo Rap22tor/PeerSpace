@@ -8,19 +8,12 @@ interface SessionItemProps {
   onDelete: (sessionId: number) => void;
 }
 
-export function SessionItem({
-  session,
-  canManage,
-  onEdit,
-  onDelete,
-}: SessionItemProps) {
+export function SessionItem({ session, canManage, onEdit, onDelete }: SessionItemProps) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{session.title}</p>
-        <p className="text-xs text-muted">
-          {new Date(session.scheduled_at).toLocaleString()}
-        </p>
+        <p className="text-xs text-muted">{new Date(session.scheduled_at).toLocaleString()}</p>
         {session.meeting_link && (
           <a
             href={session.meeting_link}

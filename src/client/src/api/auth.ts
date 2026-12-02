@@ -18,9 +18,7 @@ export async function loginRequest(input: LoginInput): Promise<CurrentUser> {
   return response.user;
 }
 
-export async function registerRequest(
-  input: RegisterInput,
-): Promise<CurrentUser> {
+export async function registerRequest(input: RegisterInput): Promise<CurrentUser> {
   const response = await post<UserResponse>("/register", input);
   return response.user;
 }

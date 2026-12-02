@@ -16,13 +16,7 @@ interface MembershipActionProps {
   onChanged: () => void; // callback
 }
 
-export function MembershipAction({
-  group,
-  currentUserId,
-  isAdmin,
-  isOwner,
-  onChanged,
-}: MembershipActionProps) {
+export function MembershipAction({ group, currentUserId, isAdmin, isOwner, onChanged }: MembershipActionProps) {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -64,13 +58,7 @@ export function MembershipAction({
   }
 
   if (isAdmin) {
-    return (
-      <AdminGroupActions
-        group={group}
-        isOwner={isOwner}
-        onChanged={onChanged}
-      />
-    );
+    return <AdminGroupActions group={group} isOwner={isOwner} onChanged={onChanged} />;
   }
 
   if (group.membership_status === "approved") {
@@ -107,9 +95,7 @@ export function MembershipAction({
 
   if (group.membership_status === "pending") {
     return (
-      <p className="rounded-md bg-warning-soft px-3 py-2 text-center text-sm font-medium text-warning">
-        Request sent.
-      </p>
+      <p className="rounded-md bg-warning-soft px-3 py-2 text-center text-sm font-medium text-warning">Request sent.</p>
     );
   }
 

@@ -8,12 +8,7 @@ import {
 } from "../../shared/groupTypes";
 
 // Home page: get all groups list with members count + LIKE-search in title/tags
-export function getGroups(
-  db: Db,
-  userId: number,
-  searchQuery?: string,
-  isPrivate?: number,
-): CatalogGroupItem[] {
+export function getGroups(db: Db, userId: number, searchQuery?: string, isPrivate?: number): CatalogGroupItem[] {
   let query = `
     SELECT
       g.group_id,
@@ -81,11 +76,7 @@ export function getUserGroups(db: Db, userId: number): UserGroupCardItem[] {
 }
 
 // Get ONE group basic info + the User's status in this group
-export function getGroupWithUserMembership(
-  db: Db,
-  groupId: number,
-  userId: number,
-): GroupWithMembership | undefined {
+export function getGroupWithUserMembership(db: Db, groupId: number, userId: number): GroupWithMembership | undefined {
   const statement = db.prepare(`
     SELECT
       g.group_id,
@@ -106,14 +97,9 @@ export function getGroupWithUserMembership(
   return statement.get(userId, groupId) as GroupWithMembership | undefined; // return ONE group info
 }
 
-export function getGroupInviteCode(
-  db: Db,
-  groupId: number,
-): string | null | undefined {
+export function getGroupInviteCode(db: Db, groupId: number): string | null | undefined {
   // invite_code can be null
-  const statement = db.prepare(
-    `SELECT invite_code FROM groups WHERE group_id = ?`,
-  );
+  const statement = db.prepare(`SELECT invite_code FROM groups WHERE group_id = ?`);
   const result = statement.get(groupId) as { invite_code: string } | undefined;
   return result?.invite_code;
 }
@@ -131,33 +117,27 @@ export function addGroup(db: Db, data: CreateGroupInput): number {
   `);
 
   // this transaction combines 2 operations (add new group + add admin) into 1 single action:
-  const createGroupTx = db.transaction(
-    (groupData: CreateGroupInput): number => {
-      const result = insertGroupQuery.run(
-        groupData.title,
-        groupData.description ?? null,
-        groupData.tags ?? null,
-        groupData.isPrivate,
-        groupData.maxCapacity,
-        groupData.inviteCode,
-        groupData.ownerId,
-      );
+  const createGroupTx = db.transaction((groupData: CreateGroupInput): number => {
+    const result = insertGroupQuery.run(
+      groupData.title,
+      groupData.description ?? null,
+      groupData.tags ?? null,
+      groupData.isPrivate,
+      groupData.maxCapacity,
+      groupData.inviteCode,
+      groupData.ownerId,
+    );
 
-      const groupId = Number(result.lastInsertRowid);
-      insertMemberQuery.run(groupId, groupData.ownerId);
+    const groupId = Number(result.lastInsertRowid);
+    insertMemberQuery.run(groupId, groupData.ownerId);
 
-      return groupId;
-    },
-  );
+    return groupId;
+  });
 
   return createGroupTx(data);
 }
 
-export function updateGroupMetadata(
-  db: Db,
-  groupId: number,
-  data: UpdateGroupMetadataInput,
-): number {
+export function updateGroupMetadata(db: Db, groupId: number, data: UpdateGroupMetadataInput): number {
   const statement = db.prepare(`
     UPDATE groups 
     SET title = ?, description = ?, tags = ?, max_capacity = ?, is_private = ?

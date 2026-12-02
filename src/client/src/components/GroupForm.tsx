@@ -37,13 +37,7 @@ interface GroupFormProps {
   onCancel: () => void;
 }
 
-export function GroupForm({
-  initialValues,
-  submitLabel,
-  submittingLabel,
-  onSubmit,
-  onCancel,
-}: GroupFormProps) {
+export function GroupForm({ initialValues, submitLabel, submittingLabel, onSubmit, onCancel }: GroupFormProps) {
   const [title, setTitle] = useState(initialValues.title);
   const [description, setDescription] = useState(initialValues.description);
   const [tags, setTags] = useState(initialValues.tags);
@@ -178,19 +172,9 @@ export function GroupForm({
         }}
         error={errors.maxCapacity}
       />
-      <CheckboxField
-        label="Private group"
-        checked={isPrivate}
-        onChange={setIsPrivate}
-      />
+      <CheckboxField label="Private group" checked={isPrivate} onChange={setIsPrivate} />
       <div className="flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          fullWidth={false}
-          disabled={submitting}
-          onClick={onCancel}
-        >
+        <Button type="button" variant="secondary" fullWidth={false} disabled={submitting} onClick={onCancel}>
           Cancel
         </Button>
         <Button fullWidth={false} disabled={submitting}>

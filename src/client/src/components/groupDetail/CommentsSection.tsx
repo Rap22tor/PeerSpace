@@ -14,12 +14,7 @@ interface CommentsSectionProps {
   isAdmin: boolean;
 }
 
-export function CommentsSection({
-  groupId,
-  currentUserId,
-  isMember,
-  isAdmin,
-}: CommentsSectionProps) {
+export function CommentsSection({ groupId, currentUserId, isMember, isAdmin }: CommentsSectionProps) {
   const { showToast } = useToast();
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -101,9 +96,7 @@ export function CommentsSection({
       {isMember ? (
         <AddCommentForm groupId={groupId} onAdded={reloadComments} />
       ) : (
-        <p className="mt-4 text-sm text-muted">
-          Join the group to write a comment.
-        </p>
+        <p className="mt-4 text-sm text-muted">Join the group to write a comment.</p>
       )}
     </SectionCard>
   );

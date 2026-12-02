@@ -1,8 +1,5 @@
 import { Link } from "react-router";
-import type {
-  GroupSummary,
-  MembershipStatus,
-} from "../../../shared/groupTypes";
+import type { GroupSummary, MembershipStatus } from "../../../shared/groupTypes";
 import { parseTags } from "../utils/tags";
 import { RowActionButton } from "./groupDetail/RowActionButton";
 import { VisibilityBadge } from "./VisibilityBadge";
@@ -14,12 +11,7 @@ interface GroupCardProps {
   onRequestJoin?: () => void;
 }
 
-export function GroupCard({
-  group,
-  memberCount,
-  membershipStatus,
-  onRequestJoin,
-}: GroupCardProps) {
+export function GroupCard({ group, memberCount, membershipStatus, onRequestJoin }: GroupCardProps) {
   const isPrivate = group.is_private === 1;
   const canViewDetails = !isPrivate || membershipStatus === "approved";
   const canRequestJoin = isPrivate && membershipStatus === null;
@@ -40,18 +32,13 @@ export function GroupCard({
           <VisibilityBadge isPrivate={isPrivate} />
         </div>
 
-        {group.description && (
-          <p className="mb-4 text-sm text-muted">{group.description}</p>
-        )}
+        {group.description && <p className="mb-4 text-sm text-muted">{group.description}</p>}
 
         {tags.length > 0 && (
           <div className="mb-4 flex flex-wrap gap-1.5">
             {tags.map((tag) => {
               return (
-                <span
-                  key={tag}
-                  className="rounded-md border border-current/15 px-2 py-0.5 text-xs text-muted"
-                >
+                <span key={tag} className="rounded-md border border-current/15 px-2 py-0.5 text-xs text-muted">
                   #{tag}
                 </span>
               );
@@ -61,18 +48,12 @@ export function GroupCard({
       </div>
 
       <div className="flex min-h-5 flex-wrap items-center justify-between gap-2 border-t border-current/10 pt-3 text-xs text-muted">
-        <span>
-          {canViewDetails ? `${memberCount}/${group.max_capacity} members` : ""}
-        </span>
+        <span>{canViewDetails ? `${memberCount}/${group.max_capacity} members` : ""}</span>
 
-        {statusLabel && (
-          <span className="font-medium text-current">{statusLabel}</span>
-        )}
+        {statusLabel && <span className="font-medium text-current">{statusLabel}</span>}
 
         {canRequestJoin && onRequestJoin !== undefined && (
-          <RowActionButton onClick={onRequestJoin}>
-            Request to join
-          </RowActionButton>
+          <RowActionButton onClick={onRequestJoin}>Request to join</RowActionButton>
         )}
       </div>
     </>

@@ -9,10 +9,7 @@ export function AppNav() {
   const navItems: NavItem[] = [{ label: "My Groups", to: "/mygroups" }];
 
   return (
-    <nav
-      aria-label="Main"
-      className="order-last w-full md:order-0 md:w-auto md:flex-1"
-    >
+    <nav aria-label="Main" className="order-last w-full md:order-0 md:w-auto md:flex-1">
       <ul className="flex flex-wrap gap-x-5 gap-y-1">
         {navItems.map((item) => {
           return (
@@ -21,9 +18,7 @@ export function AppNav() {
                 to={item.to}
                 className={({ isActive }) => {
                   const base = "block border-b-2 py-1 text-sm font-medium";
-                  return isActive
-                    ? `${base} border-fg text-fg`
-                    : `${base} border-transparent text-muted hover:text-fg`;
+                  return isActive ? `${base} border-fg text-fg` : `${base} border-transparent text-muted hover:text-fg`;
                 }}
               >
                 {item.label}

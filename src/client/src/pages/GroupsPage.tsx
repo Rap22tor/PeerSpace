@@ -3,10 +3,7 @@ import { fetchMyGroups } from "../api/group";
 import { ApiError } from "../backendRaw";
 import { GroupCard } from "../components/GroupCard";
 import { SearchInput } from "../components/SearchInput";
-import {
-  SegmentedFilter,
-  type FilterOption,
-} from "../components/SegmentedFilter";
+import { SegmentedFilter, type FilterOption } from "../components/SegmentedFilter";
 import { type UserGroupCardItem } from "../../../shared/groupTypes";
 
 type MembershipStatusFilter = "all" | "approved" | "pending";
@@ -36,11 +33,7 @@ export function GroupsPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setErrorMessage(
-            err instanceof ApiError
-              ? err.message
-              : "Failed to load your groups.",
-          );
+          setErrorMessage(err instanceof ApiError ? err.message : "Failed to load your groups.");
         }
       })
       .finally(() => {
@@ -67,9 +60,7 @@ export function GroupsPage() {
       }
 
       const titleMatch = group.title.toLowerCase().includes(normalizedQuery);
-      const tagsMatch = (group.tags ?? "")
-        .toLowerCase()
-        .includes(normalizedQuery);
+      const tagsMatch = (group.tags ?? "").toLowerCase().includes(normalizedQuery);
       return titleMatch || tagsMatch;
     });
   }, [groups, statusFilter, searchQuery]);
@@ -79,9 +70,7 @@ export function GroupsPage() {
       <section className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl leading-tight font-medium">My Groups</h1>
-          <p className="mt-1 text-muted">
-            Groups you belong to or have requested to join.
-          </p>
+          <p className="mt-1 text-muted">Groups you belong to or have requested to join.</p>
         </div>
 
         <SegmentedFilter
@@ -102,13 +91,9 @@ export function GroupsPage() {
         </div>
 
         {errorMessage ? (
-          <p className="rounded-xl border border-current/15 p-6 text-sm text-danger">
-            {errorMessage}
-          </p>
+          <p className="rounded-xl border border-current/15 p-6 text-sm text-danger">{errorMessage}</p>
         ) : isLoading ? (
-          <p className="rounded-xl border border-current/15 p-6 text-sm text-muted">
-            Loading your groups…
-          </p>
+          <p className="rounded-xl border border-current/15 p-6 text-sm text-muted">Loading your groups…</p>
         ) : visibleGroups.length === 0 ? (
           <p className="rounded-xl border border-current/15 p-6 text-sm text-muted">
             No groups match your search or status filter.

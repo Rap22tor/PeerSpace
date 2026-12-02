@@ -10,9 +10,7 @@ export function validateGroupTitle(title: string): string | undefined {
   return firstError(groupTitleSchema, title);
 }
 
-export function validateGroupDescription(
-  description: string,
-): string | undefined {
+export function validateGroupDescription(description: string): string | undefined {
   return firstError(groupDescriptionSchema, description);
 }
 

@@ -1,7 +1,4 @@
-import {
-  getPasswordStrength,
-  passwordRules,
-} from "../validation/auth";
+import { getPasswordStrength, passwordRules } from "../validation/auth";
 import { CheckIcon, CircleIcon } from "./icons";
 
 interface PasswordRulesProps {
@@ -10,8 +7,6 @@ interface PasswordRulesProps {
 }
 
 export function PasswordRules({ id, password }: PasswordRulesProps) {
-  const strength = getPasswordStrength(password);
-
   return (
     <div id={id} className="mt-2.5">
       <ul className="flex flex-col gap-1">

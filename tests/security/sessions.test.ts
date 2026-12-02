@@ -3,13 +3,7 @@ import request from "supertest";
 import type { Db } from "../../src/server/db/database";
 import { openDb } from "../../src/server/db/database";
 import { createApp } from "../../src/server/app";
-import {
-  addMembership,
-  asRecord,
-  createGroup,
-  readValidationResponse,
-  registerUser,
-} from "./helpers";
+import { addMembership, asRecord, createGroup, readValidationResponse, registerUser } from "./helpers";
 
 // Exercises the study-session API permissions, validation, and response shapes.
 describe("study session API", () => {
@@ -53,11 +47,7 @@ describe("study session API", () => {
   });
 
   // Inserts a scheduled session directly for tests that need an existing record.
-  function createSession(
-    targetGroupId: number,
-    title: string,
-    scheduledAt: string,
-  ): number {
+  function createSession(targetGroupId: number, title: string, scheduledAt: string): number {
     const result = db
       .prepare(
         `
@@ -72,11 +62,7 @@ describe("study session API", () => {
 
   // Reads a stored session title to verify rejected requests made no changes.
   function getStoredSessionTitle(sessionId: number): string | undefined {
-    const row = asRecord(
-      db
-        .prepare("SELECT title FROM sessions WHERE session_id = ?")
-        .get(sessionId),
-    );
+    const row = asRecord(db.prepare("SELECT title FROM sessions WHERE session_id = ?").get(sessionId));
     return typeof row?.title === "string" ? row.title : undefined;
   }
 
@@ -89,8 +75,7 @@ describe("study session API", () => {
       typeof session.group_id !== "number" ||
       typeof session.title !== "string" ||
       typeof session.scheduled_at !== "string" ||
-      (typeof session.meeting_link !== "string" &&
-        session.meeting_link !== null) ||
+      (typeof session.meeting_link !== "string" && session.meeting_link !== null) ||
       typeof session.created_at !== "string"
     ) {
       throw new Error("Invalid study session response");
@@ -133,16 +118,8 @@ describe("study session API", () => {
 
   // Lists sessions by their wall-clock time and hides lists from non-approved users.
   it("lists sessions in time order for approved members only", async () => {
-    const laterSessionId = createSession(
-      groupId,
-      "Later session",
-      "2026-12-01T11:30:00",
-    );
-    const earlierSessionId = createSession(
-      groupId,
-      "Earlier session",
-      "2026-12-01T10:00:00",
-    );
+    const laterSessionId = createSession(groupId, "Later session", "2026-12-01T11:30:00");
+    const earlierSessionId = createSession(groupId, "Earlier session", "2026-12-01T10:00:00");
 
     const response = await member.get(`/api/groups/${groupId}/sessions`);
     expect(response.status).toBe(200);
@@ -152,23 +129,17 @@ describe("study session API", () => {
       }),
     ).toEqual([earlierSessionId, laterSessionId]);
 
-    expect(
-      (await pendingMember.get(`/api/groups/${groupId}/sessions`)).status,
-    ).toBe(404);
-    expect((await outsider.get(`/api/groups/${groupId}/sessions`)).status).toBe(
-      404,
-    );
+    expect((await pendingMember.get(`/api/groups/${groupId}/sessions`)).status).toBe(404);
+    expect((await outsider.get(`/api/groups/${groupId}/sessions`)).status).toBe(404);
   });
 
   // Creates, replaces, and deletes a session as an approved group admin.
   it("supports admin session CRUD and preserves the submitted wall-clock time", async () => {
-    const createResponse = await admin
-      .post(`/api/groups/${groupId}/sessions`)
-      .send({
-        title: "First session",
-        scheduledAt: "2026-12-01T10:00:00",
-        meetingLink: "https://example.com/meeting",
-      });
+    const createResponse = await admin.post(`/api/groups/${groupId}/sessions`).send({
+      title: "First session",
+      scheduledAt: "2026-12-01T10:00:00",
+      meetingLink: "https://example.com/meeting",
+    });
 
     expect(createResponse.status).toBe(201);
     const createdSession = readSessionResponse(createResponse.text);
@@ -180,12 +151,10 @@ describe("study session API", () => {
     });
 
     const sessionId = createdSession.session_id;
-    const updateResponse = await admin
-      .put(`/api/groups/${groupId}/sessions/${sessionId}`)
-      .send({
-        title: "Updated session",
-        scheduledAt: "2026-12-02T09:30:00",
-      });
+    const updateResponse = await admin.put(`/api/groups/${groupId}/sessions/${sessionId}`).send({
+      title: "Updated session",
+      scheduledAt: "2026-12-02T09:30:00",
+    });
 
     expect(updateResponse.status).toBe(200);
     expect(readSessionResponse(updateResponse.text)).toMatchObject({
@@ -196,20 +165,14 @@ describe("study session API", () => {
       meeting_link: null,
     });
 
-    const deleteResponse = await admin.delete(
-      `/api/groups/${groupId}/sessions/${sessionId}`,
-    );
+    const deleteResponse = await admin.delete(`/api/groups/${groupId}/sessions/${sessionId}`);
     expect(deleteResponse.status).toBe(204);
     expect(deleteResponse.text).toBe("");
   });
 
   // Rejects session writes by approved members who are not group admins.
   it("returns 403 when an approved non-admin attempts session writes", async () => {
-    const sessionId = createSession(
-      groupId,
-      "Existing session",
-      "2026-12-01T10:00:00",
-    );
+    const sessionId = createSession(groupId, "Existing session", "2026-12-01T10:00:00");
 
     expect(
       (
@@ -227,46 +190,32 @@ describe("study session API", () => {
         })
       ).status,
     ).toBe(403);
-    expect(
-      (await member.delete(`/api/groups/${groupId}/sessions/${sessionId}`))
-        .status,
-    ).toBe(403);
+    expect((await member.delete(`/api/groups/${groupId}/sessions/${sessionId}`)).status).toBe(403);
   });
 
   // Prevents a session from being updated or deleted through another group URL.
   it("returns 404 when a session does not belong to the URL group", async () => {
-    const sessionId = createSession(
-      groupId,
-      "Original group session",
-      "2026-12-01T10:00:00",
-    );
+    const sessionId = createSession(groupId, "Original group session", "2026-12-01T10:00:00");
 
     expect(
       (
-        await admin
-          .put(`/api/groups/${otherGroupId}/sessions/${sessionId}`)
-          .send({
-            title: "Wrong group",
-            scheduledAt: "2026-12-02T10:00:00",
-          })
+        await admin.put(`/api/groups/${otherGroupId}/sessions/${sessionId}`).send({
+          title: "Wrong group",
+          scheduledAt: "2026-12-02T10:00:00",
+        })
       ).status,
     ).toBe(404);
-    expect(
-      (await admin.delete(`/api/groups/${otherGroupId}/sessions/${sessionId}`))
-        .status,
-    ).toBe(404);
+    expect((await admin.delete(`/api/groups/${otherGroupId}/sessions/${sessionId}`)).status).toBe(404);
     expect(getStoredSessionTitle(sessionId)).toBe("Original group session");
   });
 
   // Returns field-level validation errors for malformed bodies and route IDs.
   it("returns 400 with fields for invalid session input", async () => {
-    const invalidBodyResponse = await admin
-      .post(`/api/groups/${groupId}/sessions`)
-      .send({
-        title: " ",
-        scheduledAt: "2026-12-01T10:00:00+09:00",
-        meetingLink: "ftp://example.com",
-      });
+    const invalidBodyResponse = await admin.post(`/api/groups/${groupId}/sessions`).send({
+      title: " ",
+      scheduledAt: "2026-12-01T10:00:00+09:00",
+      meetingLink: "ftp://example.com",
+    });
 
     expect(invalidBodyResponse.status).toBe(400);
     const invalidBody = readValidationResponse(invalidBodyResponse.text);
@@ -281,16 +230,12 @@ describe("study session API", () => {
     expect(invalidId.error).toBe("Invalid input");
     expect(invalidId.fields.id).toBeTypeOf("string");
 
-    const invalidSessionIdResponse = await admin
-      .put(`/api/groups/${groupId}/sessions/not-an-id`)
-      .send({
-        title: "Valid title",
-        scheduledAt: "2026-12-01T10:00:00",
-      });
+    const invalidSessionIdResponse = await admin.put(`/api/groups/${groupId}/sessions/not-an-id`).send({
+      title: "Valid title",
+      scheduledAt: "2026-12-01T10:00:00",
+    });
     expect(invalidSessionIdResponse.status).toBe(400);
-    const invalidSessionId = readValidationResponse(
-      invalidSessionIdResponse.text,
-    );
+    const invalidSessionId = readValidationResponse(invalidSessionIdResponse.text);
     expect(invalidSessionId.error).toBe("Invalid input");
     expect(invalidSessionId.fields.sessionId).toBeTypeOf("string");
   });
@@ -302,16 +247,7 @@ describe("study session API", () => {
       scheduledAt: "2026-12-01T10:00:00",
     };
 
-    expect(
-      (
-        await pendingMember
-          .post(`/api/groups/${groupId}/sessions`)
-          .send(payload)
-      ).status,
-    ).toBe(404);
-    expect(
-      (await outsider.post(`/api/groups/${groupId}/sessions`).send(payload))
-        .status,
-    ).toBe(404);
+    expect((await pendingMember.post(`/api/groups/${groupId}/sessions`).send(payload)).status).toBe(404);
+    expect((await outsider.post(`/api/groups/${groupId}/sessions`).send(payload)).status).toBe(404);
   });
 });

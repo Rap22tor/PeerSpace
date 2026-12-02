@@ -1,10 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { StudySession } from "../../../../shared/sessionTypes";
-import {
-  createSession,
-  updateSession,
-  type StudySessionRequest,
-} from "../../api/session";
+import { createSession, updateSession, type StudySessionRequest } from "../../api/session";
 import { getFormErrorMessage } from "../../auth/errors";
 import { ApiError } from "../../backendRaw";
 import { Button } from "../Button";
@@ -26,23 +22,12 @@ interface SessionDialogProps {
   onSaved: () => void; // callback after saving a session
 }
 
-export function SessionDialog({
-  open,
-  groupId,
-  session,
-  onClose,
-  onSaved,
-}: SessionDialogProps) {
+export function SessionDialog({ open, groupId, session, onClose, onSaved }: SessionDialogProps) {
   const title = session === null ? "Add a study session" : "Edit study session";
 
   return (
     <Dialog open={open} onClose={onClose} title={title}>
-      <SessionForm
-        groupId={groupId}
-        session={session}
-        onClose={onClose}
-        onSaved={onSaved}
-      />
+      <SessionForm groupId={groupId} session={session} onClose={onClose} onSaved={onSaved} />
     </Dialog>
   );
 }
@@ -57,9 +42,7 @@ interface SessionFormProps {
 function SessionForm({ groupId, session, onClose, onSaved }: SessionFormProps) {
   const [title, setTitle] = useState(session === null ? "" : session.title);
   // datetime-local needs "YYYY-MM-DDTHH:mm", so any seconds are dropped here.
-  const [scheduledAt, setScheduledAt] = useState(
-    session === null ? "" : session.scheduled_at.slice(0, 16),
-  );
+  const [scheduledAt, setScheduledAt] = useState(session === null ? "" : session.scheduled_at.slice(0, 16));
   const [meetingLink, setMeetingLink] = useState(session?.meeting_link ?? "");
   const [errors, setErrors] = useState<SessionFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -81,10 +64,7 @@ function SessionForm({ groupId, session, onClose, onSaved }: SessionFormProps) {
     }
     setErrors(nextErrors);
     setFormError(null);
-    if (
-      nextErrors.title !== undefined ||
-      nextErrors.scheduledAt !== undefined
-    ) {
+    if (nextErrors.title !== undefined || nextErrors.scheduledAt !== undefined) {
       return;
     }
 
@@ -169,13 +149,7 @@ function SessionForm({ groupId, session, onClose, onSaved }: SessionFormProps) {
         error={errors.meetingLink}
       />
       <div className="flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          fullWidth={false}
-          disabled={submitting}
-          onClick={onClose}
-        >
+        <Button type="button" variant="secondary" fullWidth={false} disabled={submitting} onClick={onClose}>
           Cancel
         </Button>
         <Button fullWidth={false} disabled={submitting}>

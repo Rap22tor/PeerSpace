@@ -15,11 +15,7 @@ interface StudySessionsSectionProps {
   isAdmin: boolean;
 }
 
-export function StudySessionsSection({
-  groupId,
-  isMember,
-  isAdmin,
-}: StudySessionsSectionProps) {
+export function StudySessionsSection({ groupId, isMember, isAdmin }: StudySessionsSectionProps) {
   const { showToast } = useToast();
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -27,12 +23,8 @@ export function StudySessionsSection({
   const [reloadCount, setReloadCount] = useState(0);
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingSession, setEditingSession] = useState<StudySession | null>(
-    null,
-  );
-  const [sessionToDelete, setSessionToDelete] = useState<StudySession | null>(
-    null,
-  );
+  const [editingSession, setEditingSession] = useState<StudySession | null>(null);
+  const [sessionToDelete, setSessionToDelete] = useState<StudySession | null>(null);
 
   useEffect(() => {
     if (!isMember) {
@@ -115,9 +107,7 @@ export function StudySessionsSection({
   return (
     <SectionCard title="Study Sessions">
       {!isMember ? (
-        <p className="text-sm text-muted">
-          Join the group to see its study sessions.
-        </p>
+        <p className="text-sm text-muted">Join the group to see its study sessions.</p>
       ) : errorMessage !== null ? (
         <p className="text-sm text-danger">{errorMessage}</p>
       ) : isLoading ? (
@@ -142,12 +132,7 @@ export function StudySessionsSection({
 
       {isAdmin && (
         <div className="mt-4">
-          <Button
-            type="button"
-            variant="secondary"
-            fullWidth={false}
-            onClick={handleAddSession}
-          >
+          <Button type="button" variant="secondary" fullWidth={false} onClick={handleAddSession}>
             Add session
           </Button>
         </div>
@@ -161,9 +146,7 @@ export function StudySessionsSection({
           setDialogOpen(false);
         }}
         onSaved={() => {
-          showToast(
-            editingSession === null ? "Session added." : "Session updated.",
-          );
+          showToast(editingSession === null ? "Session added." : "Session updated.");
           reloadSessions();
         }}
       />

@@ -4,12 +4,7 @@ import { requireAuth } from "../middleware/requireAuth";
 import { parseBody } from "../validation/parseBody";
 import bcrypt from "bcrypt";
 import type { Db } from "../db/database";
-import {
-  addUser,
-  findUserByEmail,
-  findUserById,
-  findUserByUsername,
-} from "../repositories/userRepository";
+import { addUser, findUserByEmail, findUserById, findUserByUsername } from "../repositories/userRepository";
 
 const BCRYPT_ROUNDS = 10; // for password hash with bcrypt
 
@@ -79,9 +74,7 @@ export function authRouter(db: Db): Router {
           : ""; // returns error or empty string
 
       if (code.startsWith("SQLITE_CONSTRAINT")) {
-        res
-          .status(409)
-          .json({ error: "Oops! Email or username is already in use." });
+        res.status(409).json({ error: "Oops! Email or username is already in use." });
         return;
       }
 

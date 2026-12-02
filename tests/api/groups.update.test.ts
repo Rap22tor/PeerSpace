@@ -3,19 +3,12 @@ import request from "supertest";
 import { createApp } from "../../src/server/app";
 import { openDb, type Db } from "../../src/server/db/database";
 import type { UpdateGroupResponse } from "../../src/shared/groupTypes";
-import {
-  addMembership,
-  createGroup,
-  readValidationResponse,
-  registerUser,
-  type TestAgent,
-} from "../security/helpers";
+import { addMembership, createGroup, readValidationResponse, registerUser, type TestAgent } from "../security/helpers";
 
 // Rows that belong to one group, per table. Fixed queries with a ? parameter.
 const COUNT_QUERIES: Record<"groups" | "group_members" | "comments", string> = {
   groups: "SELECT COUNT(*) AS total FROM groups WHERE group_id = ?",
-  group_members:
-    "SELECT COUNT(*) AS total FROM group_members WHERE group_id = ?",
+  group_members: "SELECT COUNT(*) AS total FROM group_members WHERE group_id = ?",
   comments: "SELECT COUNT(*) AS total FROM comments WHERE group_id = ?",
 };
 
@@ -61,9 +54,7 @@ describe("PUT and DELETE /api/groups/:id", () => {
 
   function getStoredGroup() {
     return db
-      .prepare(
-        "SELECT title, description, tags, is_private, max_capacity FROM groups WHERE group_id = ?",
-      )
+      .prepare("SELECT title, description, tags, is_private, max_capacity FROM groups WHERE group_id = ?")
       .get(groupId);
   }
 
@@ -75,13 +66,8 @@ describe("PUT and DELETE /api/groups/:id", () => {
   }
 
   it("answers 401 without a session", async () => {
-    expect(
-      (await request(app).put(`/api/groups/${groupId}`).send(VALID_UPDATE))
-        .status,
-    ).toBe(401);
-    expect((await request(app).delete(`/api/groups/${groupId}`)).status).toBe(
-      401,
-    );
+    expect((await request(app).put(`/api/groups/${groupId}`).send(VALID_UPDATE)).status).toBe(401);
+    expect((await request(app).delete(`/api/groups/${groupId}`)).status).toBe(401);
   });
 
   it("lets an admin edit the group", async () => {
@@ -105,9 +91,7 @@ describe("PUT and DELETE /api/groups/:id", () => {
   });
 
   it("rejects invalid fields with 400", async () => {
-    const res = await owner
-      .put(`/api/groups/${groupId}`)
-      .send({ ...VALID_UPDATE, title: "   " });
+    const res = await owner.put(`/api/groups/${groupId}`).send({ ...VALID_UPDATE, title: "   " });
 
     expect(res.status).toBe(400);
     expect(readValidationResponse(res.text).fields.title).toBeTypeOf("string");
@@ -115,24 +99,16 @@ describe("PUT and DELETE /api/groups/:id", () => {
   });
 
   it("rejects a capacity below the current member count", async () => {
-    const res = await owner
-      .put(`/api/groups/${groupId}`)
-      .send({ ...VALID_UPDATE, maxCapacity: 2 });
+    const res = await owner.put(`/api/groups/${groupId}`).send({ ...VALID_UPDATE, maxCapacity: 2 });
 
     expect(res.status).toBe(400);
-    expect(readValidationResponse(res.text).fields.maxCapacity).toBeTypeOf(
-      "string",
-    );
+    expect(readValidationResponse(res.text).fields.maxCapacity).toBeTypeOf("string");
     expect(getStoredGroup()).toMatchObject({ max_capacity: 10 });
   });
 
   it("returns 403 to members and 404 to outsiders on edit", async () => {
-    expect(
-      (await member.put(`/api/groups/${groupId}`).send(VALID_UPDATE)).status,
-    ).toBe(403);
-    expect(
-      (await outsider.put(`/api/groups/${groupId}`).send(VALID_UPDATE)).status,
-    ).toBe(404);
+    expect((await member.put(`/api/groups/${groupId}`).send(VALID_UPDATE)).status).toBe(403);
+    expect((await outsider.put(`/api/groups/${groupId}`).send(VALID_UPDATE)).status).toBe(404);
     expect(getStoredGroup()).toMatchObject({ title: "Study group" });
   });
 

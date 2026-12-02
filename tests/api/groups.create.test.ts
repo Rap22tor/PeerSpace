@@ -68,9 +68,7 @@ describe("POST /api/groups", () => {
     expect(group).not.toHaveProperty("invite_code");
 
     const membership = db
-      .prepare(
-        "SELECT role, status FROM group_members WHERE group_id = ? AND user_id = ?",
-      )
+      .prepare("SELECT role, status FROM group_members WHERE group_id = ? AND user_id = ?")
       .get(group.group_id, userId);
     expect(membership).toEqual({ role: "admin", status: "approved" });
   });
@@ -78,9 +76,7 @@ describe("POST /api/groups", () => {
   it("stores a private group as private", async () => {
     const { agent } = await signedInAgent();
 
-    const res = await agent
-      .post("/api/groups")
-      .send({ ...VALID_GROUP, isPrivate: true });
+    const res = await agent.post("/api/groups").send({ ...VALID_GROUP, isPrivate: true });
 
     expect(res.status).toBe(201);
     expect((res.body as CreateGroupResponse).group.is_private).toBe(1);
@@ -89,17 +85,15 @@ describe("POST /api/groups", () => {
   it("ignores an ownerId and an inviteCode in the body", async () => {
     const { agent, userId } = await signedInAgent();
 
-    const res = await agent
-      .post("/api/groups")
-      .send({ ...VALID_GROUP, ownerId: 999, inviteCode: "chosen-by-client" });
+    const res = await agent.post("/api/groups").send({ ...VALID_GROUP, ownerId: 999, inviteCode: "chosen-by-client" });
 
     expect(res.status).toBe(201);
     const { group } = res.body as CreateGroupResponse;
     expect(group.owner_id).toBe(userId);
 
-    const row = db
-      .prepare("SELECT invite_code FROM groups WHERE group_id = ?")
-      .get(group.group_id) as { invite_code: string };
+    const row = db.prepare("SELECT invite_code FROM groups WHERE group_id = ?").get(group.group_id) as {
+      invite_code: string;
+    };
     expect(row.invite_code).not.toBe("chosen-by-client");
     expect(row.invite_code.length).toBeGreaterThan(0);
   });
@@ -107,15 +101,11 @@ describe("POST /api/groups", () => {
   it("stores a blank description and blank tags as null", async () => {
     const { agent } = await signedInAgent();
 
-    const res = await agent
-      .post("/api/groups")
-      .send({ ...VALID_GROUP, description: "   ", tags: "" });
+    const res = await agent.post("/api/groups").send({ ...VALID_GROUP, description: "   ", tags: "" });
 
     expect(res.status).toBe(201);
     const { group } = res.body as CreateGroupResponse;
-    const row = db
-      .prepare("SELECT description, tags FROM groups WHERE group_id = ?")
-      .get(group.group_id);
+    const row = db.prepare("SELECT description, tags FROM groups WHERE group_id = ?").get(group.group_id);
     expect(row).toEqual({ description: null, tags: null });
   });
 
@@ -134,11 +124,7 @@ describe("POST /api/groups", () => {
   const invalidBodies: Array<[string, Record<string, unknown>, string]> = [
     ["an empty title", { title: "   " }, "title"],
     ["a title over 100 characters", { title: "a".repeat(101) }, "title"],
-    [
-      "a description over 1000 characters",
-      { description: "a".repeat(1001) },
-      "description",
-    ],
+    ["a description over 1000 characters", { description: "a".repeat(1001) }, "description"],
     ["tags over 200 characters", { tags: "a".repeat(201) }, "tags"],
     ["a capacity of 0", { maxCapacity: 0 }, "maxCapacity"],
     ["a capacity of 51", { maxCapacity: 51 }, "maxCapacity"],
@@ -147,22 +133,17 @@ describe("POST /api/groups", () => {
     ["a missing isPrivate", { isPrivate: undefined }, "isPrivate"],
   ];
 
-  it.each(invalidBodies)(
-    "rejects %s with 400 and a message for the field",
-    async (_name, override, field) => {
-      const { agent } = await signedInAgent();
+  it.each(invalidBodies)("rejects %s with 400 and a message for the field", async (_name, override, field) => {
+    const { agent } = await signedInAgent();
 
-      const res = await agent
-        .post("/api/groups")
-        .send({ ...VALID_GROUP, ...override });
+    const res = await agent.post("/api/groups").send({ ...VALID_GROUP, ...override });
 
-      expect(res.status).toBe(400);
-      const body = res.body as {
-        error: string;
-        fields: Record<string, string>;
-      };
-      expect(body.fields[field]).toBeDefined();
-      expect(countGroups()).toBe(0);
-    },
-  );
+    expect(res.status).toBe(400);
+    const body = res.body as {
+      error: string;
+      fields: Record<string, string>;
+    };
+    expect(body.fields[field]).toBeDefined();
+    expect(countGroups()).toBe(0);
+  });
 });

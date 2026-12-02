@@ -6,16 +6,11 @@ import { GroupForm, type GroupFormValues } from "./GroupForm";
 interface EditGroupDialogProps {
   open: boolean;
   group: GroupDetail;
-  onClose: () => void; 
+  onClose: () => void;
   onSaved: () => void;
 }
 
-export function EditGroupDialog({
-  open,
-  group,
-  onClose,
-  onSaved,
-}: EditGroupDialogProps) {
+export function EditGroupDialog({ open, group, onClose, onSaved }: EditGroupDialogProps) {
   const initialValues: GroupFormValues = {
     title: group.title,
     description: group.description ?? "",

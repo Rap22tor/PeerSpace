@@ -38,10 +38,7 @@ function useGroupDetail(groupId: number): {
         if (cancelled) {
           return;
         }
-        if (
-          error instanceof ApiError &&
-          (error.status === 400 || error.status === 404)
-        ) {
+        if (error instanceof ApiError && (error.status === 400 || error.status === 404)) {
           setState({ status: "notFound" });
           return;
         }
@@ -116,26 +113,13 @@ function GroupDetailContent({ groupId }: { groupId: number }) {
 
         <div className="grid grid-cols-1 border-t border-line md:grid-cols-3">
           <div className="min-w-0 space-y-4 p-6 md:col-span-2">
-            <StudySessionsSection
-              groupId={group.group_id}
-              isMember={isMember}
-              isAdmin={isAdmin}
-            />
-            <CommentsSection
-              groupId={group.group_id}
-              currentUserId={user?.id}
-              isMember={isMember}
-              isAdmin={isAdmin}
-            />
+            <StudySessionsSection groupId={group.group_id} isMember={isMember} isAdmin={isAdmin} />
+            <CommentsSection groupId={group.group_id} currentUserId={user?.id} isMember={isMember} isAdmin={isAdmin} />
           </div>
 
           <aside className="min-w-0 space-y-8 border-t border-line p-6 md:border-t-0 md:border-l">
             {isAdmin && (
-              <JoinRequestsSection
-                groupId={group.group_id}
-                isPrivate={group.is_private === 1}
-                onApproved={reload}
-              />
+              <JoinRequestsSection groupId={group.group_id} isPrivate={group.is_private === 1} onApproved={reload} />
             )}
             <MembersSection
               groupId={group.group_id}
@@ -154,10 +138,7 @@ function GroupDetailContent({ groupId }: { groupId: number }) {
 
 function BackLink() {
   return (
-    <Link
-      to="/"
-      className="text-sm font-medium text-accent transition hover:underline"
-    >
+    <Link to="/" className="text-sm font-medium text-accent transition hover:underline">
       &larr; Back to all groups
     </Link>
   );
@@ -167,9 +148,7 @@ function GroupNotFound() {
   return (
     <section className="rounded-xl border border-line p-6 shadow-xs">
       <h1 className="text-xl font-semibold">Group not found</h1>
-      <p className="mt-2 text-sm text-muted">
-        This group does not exist or is private and unavailable.
-      </p>
+      <p className="mt-2 text-sm text-muted">This group does not exist or is private and unavailable.</p>
       <div className="mt-4">
         <BackLink />
       </div>
@@ -179,10 +158,7 @@ function GroupNotFound() {
 
 function GroupLoadError({ message }: { message: string }) {
   return (
-    <section
-      role="alert"
-      className="rounded-xl border border-danger/30 bg-danger-soft p-6 text-danger"
-    >
+    <section role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-6 text-danger">
       <h1 className="text-xl font-semibold">Could not load group</h1>
       <p className="mt-2 text-sm">{message}</p>
       <div className="mt-4">

@@ -26,10 +26,7 @@ export const groupTitleSchema = z
   .string({ error: "Enter a group title" })
   .trim()
   .min(1, "Enter a group title")
-  .max(
-    MAX_GROUP_TITLE_LENGTH,
-    `Use ${MAX_GROUP_TITLE_LENGTH} characters or fewer`,
-  );
+  .max(MAX_GROUP_TITLE_LENGTH, `Use ${MAX_GROUP_TITLE_LENGTH} characters or fewer`);
 
 // Optional text: a missing, null or blank value is stored as null.
 function optionalText(maxLength: number) {
@@ -46,9 +43,7 @@ function optionalText(maxLength: number) {
     });
 }
 
-export const groupDescriptionSchema = optionalText(
-  MAX_GROUP_DESCRIPTION_LENGTH,
-);
+export const groupDescriptionSchema = optionalText(MAX_GROUP_DESCRIPTION_LENGTH);
 
 // Free text, comma-separated by convention.
 export const groupTagsSchema = optionalText(MAX_GROUP_TAGS_LENGTH);

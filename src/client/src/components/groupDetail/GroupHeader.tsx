@@ -15,16 +15,12 @@ export function GroupHeader({ group, children }: GroupHeaderProps) {
     <header className="flex flex-col gap-4 p-6 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="min-w-0 text-2xl font-semibold tracking-tight wrap-break-word">
-            {group.title}
-          </h1>
+          <h1 className="min-w-0 text-2xl font-semibold tracking-tight wrap-break-word">{group.title}</h1>
           <VisibilityBadge isPrivate={group.is_private === 1} />
         </div>
 
         {group.description && (
-          <p className="mt-4 text-sm leading-relaxed wrap-break-word text-muted">
-            {group.description}
-          </p>
+          <p className="mt-4 text-sm leading-relaxed wrap-break-word text-muted">{group.description}</p>
         )}
 
         {tags.length > 0 && (

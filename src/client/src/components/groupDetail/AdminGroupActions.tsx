@@ -15,11 +15,7 @@ interface AdminGroupActionsProps {
 }
 
 // "Edit group" for admins, plus "Delete group" for the owner.
-export function AdminGroupActions({
-  group,
-  isOwner,
-  onChanged,
-}: AdminGroupActionsProps) {
+export function AdminGroupActions({ group, isOwner, onChanged }: AdminGroupActionsProps) {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [editOpen, setEditOpen] = useState(false);

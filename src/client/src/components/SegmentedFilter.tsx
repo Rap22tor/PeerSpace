@@ -10,12 +10,7 @@ interface SegmentedFilterProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-export function SegmentedFilter<T extends string>({
-  ariaLabel,
-  options,
-  value,
-  onChange,
-}: SegmentedFilterProps<T>) {
+export function SegmentedFilter<T extends string>({ ariaLabel, options, value, onChange }: SegmentedFilterProps<T>) {
   return (
     <div
       role="group"

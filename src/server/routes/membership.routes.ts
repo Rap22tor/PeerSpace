@@ -1,8 +1,5 @@
 import { Router } from "express";
-import type {
-  JoinRequestListResponse,
-  MembershipStatusResponse,
-} from "../../shared/groupMemberTypes";
+import type { JoinRequestListResponse, MembershipStatusResponse } from "../../shared/groupMemberTypes";
 import type { Db } from "../db/database";
 import { getUserId, requireAuth } from "../middleware/requireAuth";
 import { getGroupWithUserMembership } from "../repositories/groupRepository";
@@ -29,9 +26,7 @@ export function membershipRouter(db: Db): Router {
   router.post("/:id/join", (req, res) => {
     const groupId = parseIdParam(req.params.id);
     if (groupId === undefined) {
-      res
-        .status(400)
-        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
+      res.status(400).json({ error: "Invalid input", fields: { id: "Invalid group id" } });
       return;
     }
 
@@ -48,9 +43,7 @@ export function membershipRouter(db: Db): Router {
       return;
     }
     if (group.status === "pending") {
-      res
-        .status(409)
-        .json({ error: "You already sent a request to join this group" });
+      res.status(409).json({ error: "You already sent a request to join this group" });
       return;
     }
     if (isGroupFull(db, group.group_id, group.max_capacity)) {
@@ -70,9 +63,7 @@ export function membershipRouter(db: Db): Router {
   router.get("/:id/requests", (req, res) => {
     const groupId = parseIdParam(req.params.id);
     if (groupId === undefined) {
-      res
-        .status(400)
-        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
+      res.status(400).json({ error: "Invalid input", fields: { id: "Invalid group id" } });
       return;
     }
 
@@ -84,9 +75,7 @@ export function membershipRouter(db: Db): Router {
       return;
     }
     if (group.role !== "admin") {
-      res
-        .status(403)
-        .json({ error: "Only group admins can see join requests" });
+      res.status(403).json({ error: "Only group admins can see join requests" });
       return;
     }
 

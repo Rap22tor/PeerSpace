@@ -5,11 +5,7 @@ import type { Db } from "../../src/server/db/database";
 export type TestAgent = ReturnType<typeof request.agent>;
 
 // Registers via the API (agent is signed in afterwards), returns the user id
-export async function registerUser(
-  db: Db,
-  agent: TestAgent,
-  username: string,
-): Promise<number> {
+export async function registerUser(db: Db, agent: TestAgent, username: string): Promise<number> {
   const response = await agent.post("/api/register").send({
     username,
     email: `${username}@example.com`,
@@ -17,9 +13,8 @@ export async function registerUser(
   });
 
   expect(response.status).toBe(201);
-  const user = db
-    .prepare("SELECT user_id FROM users WHERE username = ?")
-    .get(username) as { user_id: number } | undefined;
+  const user = db.prepare("SELECT user_id FROM users WHERE username = ?").get(username) as
+    { user_id: number } | undefined;
   if (!user) {
     throw new Error("Registered test user could not be loaded");
   }
@@ -27,12 +22,7 @@ export async function registerUser(
 }
 
 // Inserts a group directly
-export function createGroup(
-  db: Db,
-  ownerId: number,
-  inviteCode: string,
-  isPrivate = false,
-): number {
+export function createGroup(db: Db, ownerId: number, inviteCode: string, isPrivate = false): number {
   const result = db
     .prepare(
       `

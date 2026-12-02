@@ -6,13 +6,9 @@ import { ApiError } from "../backendRaw";
 import { CreateGroupButton } from "../components/CreateGroupButton";
 import { GroupCard } from "../components/GroupCard";
 import { SearchInput } from "../components/SearchInput";
-import {
-  SegmentedFilter,
-  type FilterOption,
-} from "../components/SegmentedFilter";
+import { SegmentedFilter, type FilterOption } from "../components/SegmentedFilter";
 import { useToast } from "../toast/ToastContext";
 import { type CatalogGroupItem } from "../../../shared/groupTypes";
-
 
 type VisibilityFilter = "all" | "public" | "private";
 
@@ -46,9 +42,7 @@ export function HomePage() {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setErrorMessage(
-            err instanceof ApiError ? err.message : "Failed to load groups.",
-          );
+          setErrorMessage(err instanceof ApiError ? err.message : "Failed to load groups.");
         }
       })
       .finally(() => {
@@ -82,9 +76,7 @@ export function HomePage() {
 
     return groups.filter((group) => {
       const titleMatch = group.title.toLowerCase().includes(normalizedQuery);
-      const tagsMatch = (group.tags ?? "")
-        .toLowerCase()
-        .includes(normalizedQuery);
+      const tagsMatch = (group.tags ?? "").toLowerCase().includes(normalizedQuery);
       return titleMatch || tagsMatch;
     });
   }, [groups, searchQuery]);
@@ -93,9 +85,7 @@ export function HomePage() {
     <>
       <section className="mb-8 flex flex-col items-start gap-4 md:flex-row md:justify-between">
         <div>
-          <h1 className="mb-1 text-2xl leading-tight font-medium">
-            Welcome, {user?.username}
-          </h1>
+          <h1 className="mb-1 text-2xl leading-tight font-medium">Welcome, {user?.username}</h1>
           <p className="text-muted">Find a study group or manage your own.</p>
         </div>
         <CreateGroupButton
@@ -111,9 +101,7 @@ export function HomePage() {
       <section className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="text-xl leading-tight font-medium">All Groups</h2>
-          <p className="mt-1 text-muted">
-            Browse public and private study groups across the platform.
-          </p>
+          <p className="mt-1 text-muted">Browse public and private study groups across the platform.</p>
         </div>
 
         <SegmentedFilter
@@ -133,21 +121,13 @@ export function HomePage() {
 
       <section aria-label="Search and group catalog">
         <div className="mb-5">
-          <SearchInput
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder="Search groups by title or tags..."
-          />
+          <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search groups by title or tags..." />
         </div>
 
         {errorMessage ? (
-          <p className="rounded-xl border border-current/15 p-6 text-sm text-danger">
-            {errorMessage}
-          </p>
+          <p className="rounded-xl border border-current/15 p-6 text-sm text-danger">{errorMessage}</p>
         ) : isLoading ? (
-          <p className="rounded-xl border border-current/15 p-6 text-sm text-muted">
-            Loading groups…
-          </p>
+          <p className="rounded-xl border border-current/15 p-6 text-sm text-muted">Loading groups…</p>
         ) : visibleGroups.length === 0 ? (
           <p className="rounded-xl border border-current/15 p-6 text-sm text-muted">
             No groups match your search or filter.

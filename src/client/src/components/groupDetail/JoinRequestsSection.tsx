@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
 import type { PendingMembershipRequestItem } from "../../../../shared/groupMemberTypes";
-import {
-  approveJoinRequest,
-  fetchJoinRequests,
-  removeMember,
-} from "../../api/group";
+import { approveJoinRequest, fetchJoinRequests, removeMember } from "../../api/group";
 import { getFormErrorMessage } from "../../auth/errors";
 import { useToast } from "../../toast/ToastContext";
 import { Avatar } from "../Avatar";
@@ -17,11 +13,7 @@ interface JoinRequestsSectionProps {
 }
 
 // Admins only
-export function JoinRequestsSection({
-  groupId,
-  isPrivate,
-  onApproved,
-}: JoinRequestsSectionProps) {
+export function JoinRequestsSection({ groupId, isPrivate, onApproved }: JoinRequestsSectionProps) {
   const { showToast } = useToast();
   const [requests, setRequests] = useState<PendingMembershipRequestItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -82,7 +74,8 @@ export function JoinRequestsSection({
     }
   }
 
-  if (!isPrivate && requests.length === 0) { // not required for public groups
+  if (!isPrivate && requests.length === 0) {
+    // not required for public groups
     return null;
   }
 
@@ -103,20 +96,12 @@ export function JoinRequestsSection({
         <ul className="divide-y divide-line">
           {requests.map((request) => {
             return (
-              <li
-                key={request.user_id}
-                className="space-y-2 py-3 first:pt-0 last:pb-0"
-              >
+              <li key={request.user_id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <Avatar name={request.username} />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
-                      {request.username}
-                    </p>
-                    <p className="text-xs text-muted">
-                      Requested{" "}
-                      {new Date(request.joined_at).toLocaleDateString()}
-                    </p>
+                    <p className="truncate text-sm font-medium">{request.username}</p>
+                    <p className="text-xs text-muted">Requested {new Date(request.joined_at).toLocaleDateString()}</p>
                   </div>
                 </div>
                 <div className="flex gap-2 pl-9">

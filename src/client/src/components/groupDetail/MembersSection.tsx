@@ -16,18 +16,10 @@ interface MembersSectionProps {
   onChanged: () => void; // callback
 }
 
-export function MembersSection({
-  groupId,
-  members,
-  maxCapacity,
-  ownerId,
-  canManage,
-  onChanged,
-}: MembersSectionProps) {
+export function MembersSection({ groupId, members, maxCapacity, ownerId, canManage, onChanged }: MembersSectionProps) {
   const { showToast } = useToast();
   // The member waiting for "are you sure?" before being removed
-  const [memberToRemove, setMemberToRemove] =
-    useState<ApprovedGroupMemberItem | null>(null);
+  const [memberToRemove, setMemberToRemove] = useState<ApprovedGroupMemberItem | null>(null);
 
   async function confirmRemove(member: ApprovedGroupMemberItem) {
     setMemberToRemove(null);
@@ -105,17 +97,13 @@ function MemberItem({ member, canRemove, onRemove }: MemberItemProps) {
         <Avatar name={member.username} />
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{member.username}</p>
-          <p className="text-xs text-muted">
-            Joined {new Date(member.joined_at).toLocaleDateString()}
-          </p>
+          <p className="text-xs text-muted">Joined {new Date(member.joined_at).toLocaleDateString()}</p>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <span
           className={`rounded-md border px-2 py-0.5 text-xs capitalize ${
-            member.role === "admin"
-              ? "border-accent/40 bg-accent/10 font-medium text-accent"
-              : "border-line text-muted"
+            member.role === "admin" ? "border-accent/40 bg-accent/10 font-medium text-accent" : "border-line text-muted"
           }`}
         >
           {member.role}

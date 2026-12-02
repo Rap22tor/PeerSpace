@@ -30,25 +30,16 @@ export function addComment(db: Db, data: CreateCommentInput): number {
 }
 
 // Get the author of a comment (undefined if it's not in this group)
-export function getCommentAuthorId(
-  db: Db,
-  groupId: number,
-  commentId: number,
-): number | undefined {
+export function getCommentAuthorId(db: Db, groupId: number, commentId: number): number | undefined {
   const statement = db.prepare(`
     SELECT user_id FROM comments WHERE comment_id = ? AND group_id = ?
   `);
-  const row = statement.get(commentId, groupId) as
-    { user_id: number } | undefined;
+  const row = statement.get(commentId, groupId) as { user_id: number } | undefined;
   return row?.user_id;
 }
 
 // Delete a comment, the route checks who is allowed to
-export function deleteComment(
-  db: Db,
-  groupId: number,
-  commentId: number,
-): number {
+export function deleteComment(db: Db, groupId: number, commentId: number): number {
   const statement = db.prepare(`
     DELETE FROM comments WHERE comment_id = ? AND group_id = ?
   `);
