@@ -6,6 +6,11 @@ import {
   createGroupSchema,
   groupListQuerySchema,
 } from "../../shared/groupSchemas";
+import {
+  createStudySessionSchema,
+  updateStudySessionSchema,
+} from "../../shared/sessionSchemas";
+import type { StudySession } from "../../shared/sessionTypes";
 import type {
   CreateGroupResponse,
   GroupDetailResponse,
@@ -25,8 +30,16 @@ import { getGroupMembers } from "../repositories/groupMemberRepository";
 import {
   addComment,
   deleteComment,
+  getCommentAuthorId,
   getGroupComments,
 } from "../repositories/commentRepository";
+import {
+  addStudySession,
+  deleteStudySession,
+  getGroupStudySession,
+  getGroupStudySessions,
+  updateStudySession,
+} from "../repositories/sessionRepository";
 import { parseBody } from "../validation/parseBody";
 import { parseIdParam } from "../validation/params";
 
@@ -53,6 +66,17 @@ function getGroupForCommentAccess(
   }
 
   return group;
+}
+
+// Returns a group only when the signed-in user is an approved member.
+function getApprovedSessionGroup(
+  db: Db,
+  groupId: number,
+  userId: number,
+): GroupWithMembership | undefined {
+  // Loads the group together with the signed-in user's membership information.
+  const group = getGroupWithUserMembership(db, groupId, userId);
+  return group?.status === "approved" ? group : undefined;
 }
 
 // Group endpoints, mounted at /api/groups in app.ts (paths here are relative).
@@ -132,7 +156,9 @@ export function groupRouter(db: Db): Router {
     // parseIdParam returns a positive integer or undefined.
     const groupId = parseIdParam(req.params.id);
     if (groupId === undefined) {
-      res.status(404).json({ error: "Group not found" });
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
       return;
     }
 
@@ -173,7 +199,9 @@ export function groupRouter(db: Db): Router {
     // Parses the group ID from the route.
     const groupId = parseIdParam(req.params.id);
     if (groupId === undefined) {
-      res.status(404).json({ error: "Group not found" });
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
       return;
     }
 
@@ -196,7 +224,9 @@ export function groupRouter(db: Db): Router {
     // Parses the group ID from the route.
     const groupId = parseIdParam(req.params.id);
     if (groupId === undefined) {
-      res.status(404).json({ error: "Group not found" });
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
       return;
     }
 
@@ -238,23 +268,242 @@ export function groupRouter(db: Db): Router {
     // Parses the group ID from the route.
     const groupId = parseIdParam(req.params.id);
     if (groupId === undefined) {
-      res.status(404).json({ error: "Group not found" });
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
       return;
     }
 
     // Parses the comment ID from the route.
     const commentId = parseIdParam(req.params.commentId);
     if (commentId === undefined) {
-      res.status(404).json({ error: "Comment not found" });
+      res.status(400).json({
+        error: "Invalid input",
+        fields: { commentId: "Invalid comment id" },
+      });
       return;
     }
 
     // Gets the signed-in user's ID from the server-side session.
     const userId = getUserId(req);
-    // Deletes only if the requester is the author or an approved group admin.
-    const deletedRows = deleteComment(db, groupId, commentId, userId);
-    if (deletedRows === 0) {
+    // Ensures the group exists and is visible to this user.
+    const group = getGroupForCommentAccess(db, groupId, userId);
+    if (!group) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Comment has to be in this group
+    const authorId = getCommentAuthorId(db, group.group_id, commentId);
+    if (authorId === undefined) {
       res.status(404).json({ error: "Comment not found" });
+      return;
+    }
+
+    // Author or admin only
+    const isAuthor = authorId === userId;
+    const isAdmin = group.status === "approved" && group.role === "admin";
+    if (!isAuthor && !isAdmin) {
+      res.status(403).json({
+        error:
+          "Only the comment author or a group admin can delete this comment",
+      });
+      return;
+    }
+
+    deleteComment(db, group.group_id, commentId);
+    res.status(204).end();
+  });
+
+  // GET /api/groups/:id/sessions
+  router.get("/:id/sessions", (req, res) => {
+    // Parses the group ID and reports malformed route input in the common format.
+    const groupId = parseIdParam(req.params.id);
+    if (groupId === undefined) {
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
+      return;
+    }
+
+    // Gets the signed-in user's ID from the server-side session.
+    const userId = getUserId(req);
+    // Requires an existing group and approved membership, including for public groups.
+    const group = getApprovedSessionGroup(db, groupId, userId);
+    if (!group) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Returns the group's sessions ordered by their scheduled instant.
+    const sessions: StudySession[] = getGroupStudySessions(db, group.group_id);
+    res.status(200).json({ sessions });
+  });
+
+  // POST /api/groups/:id/sessions
+  router.post("/:id/sessions", (req, res) => {
+    // Parses the group ID and reports malformed route input in the common format.
+    const groupId = parseIdParam(req.params.id);
+    if (groupId === undefined) {
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
+      return;
+    }
+
+    // Gets the signed-in user's ID from the server-side session.
+    const userId = getUserId(req);
+    // Requires an existing group and approved membership before checking write access.
+    const group = getApprovedSessionGroup(db, groupId, userId);
+    if (!group) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Allows writes only for approved group admins.
+    if (group.role !== "admin") {
+      res.status(403).json({ error: "Only group admins can manage sessions" });
+      return;
+    }
+
+    // Validates the complete session payload.
+    const result = parseBody(createStudySessionSchema, req.body);
+    if (!result.ok) {
+      res.status(400).json({ error: "Invalid input", fields: result.fields });
+      return;
+    }
+
+    // Creates the session using the group ID from the URL.
+    const sessionId = addStudySession(db, {
+      groupId: group.group_id,
+      ...result.value,
+    });
+    const createdSession = getGroupStudySession(db, group.group_id, sessionId);
+    if (!createdSession) {
+      throw new Error("Created study session could not be loaded");
+    }
+
+    res.status(201).json({ session: createdSession });
+  });
+
+  // PUT /api/groups/:id/sessions/:sessionId
+  router.put("/:id/sessions/:sessionId", (req, res) => {
+    // Parses both route IDs and reports malformed input in the common format.
+    const groupId = parseIdParam(req.params.id);
+    const sessionId = parseIdParam(req.params.sessionId);
+    if (groupId === undefined || sessionId === undefined) {
+      const fields: Record<string, string> = {};
+      if (groupId === undefined) {
+        fields.id = "Invalid group id";
+      }
+      if (sessionId === undefined) {
+        fields.sessionId = "Invalid session id";
+      }
+      res.status(400).json({ error: "Invalid input", fields });
+      return;
+    }
+
+    // Gets the signed-in user's ID from the server-side session.
+    const userId = getUserId(req);
+    // Requires an existing group and approved membership.
+    const group = getApprovedSessionGroup(db, groupId, userId);
+    if (!group) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Ensures the session belongs to this group before checking the admin role.
+    const existingSession = getGroupStudySession(db, group.group_id, sessionId);
+    if (!existingSession) {
+      res.status(404).json({ error: "Study session not found" });
+      return;
+    }
+
+    // Allows writes only for approved group admins.
+    if (group.role !== "admin") {
+      res.status(403).json({ error: "Only group admins can manage sessions" });
+      return;
+    }
+
+    // Validates the complete replacement payload.
+    const result = parseBody(updateStudySessionSchema, req.body);
+    if (!result.ok) {
+      res.status(400).json({ error: "Invalid input", fields: result.fields });
+      return;
+    }
+
+    // Updates the session with both route IDs to prevent cross-group changes.
+    const updatedRows = updateStudySession(
+      db,
+      group.group_id,
+      existingSession.session_id,
+      result.value,
+    );
+    if (updatedRows === 0) {
+      res.status(404).json({ error: "Study session not found" });
+      return;
+    }
+
+    const updatedSession = getGroupStudySession(
+      db,
+      group.group_id,
+      existingSession.session_id,
+    );
+    if (!updatedSession) {
+      res.status(404).json({ error: "Study session not found" });
+      return;
+    }
+
+    res.status(200).json({ session: updatedSession });
+  });
+
+  // DELETE /api/groups/:id/sessions/:sessionId
+  router.delete("/:id/sessions/:sessionId", (req, res) => {
+    // Parses both route IDs and reports malformed input in the common format.
+    const groupId = parseIdParam(req.params.id);
+    const sessionId = parseIdParam(req.params.sessionId);
+    if (groupId === undefined || sessionId === undefined) {
+      const fields: Record<string, string> = {};
+      if (groupId === undefined) {
+        fields.id = "Invalid group id";
+      }
+      if (sessionId === undefined) {
+        fields.sessionId = "Invalid session id";
+      }
+      res.status(400).json({ error: "Invalid input", fields });
+      return;
+    }
+
+    // Gets the signed-in user's ID from the server-side session.
+    const userId = getUserId(req);
+    // Requires an existing group and approved membership.
+    const group = getApprovedSessionGroup(db, groupId, userId);
+    if (!group) {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+
+    // Ensures the session belongs to this group before checking the admin role.
+    const existingSession = getGroupStudySession(db, group.group_id, sessionId);
+    if (!existingSession) {
+      res.status(404).json({ error: "Study session not found" });
+      return;
+    }
+
+    // Allows writes only for approved group admins.
+    if (group.role !== "admin") {
+      res.status(403).json({ error: "Only group admins can manage sessions" });
+      return;
+    }
+
+    // Deletes with both route IDs to prevent cross-group changes.
+    const deletedRows = deleteStudySession(
+      db,
+      group.group_id,
+      existingSession.session_id,
+    );
+    if (deletedRows === 0) {
+      res.status(404).json({ error: "Study session not found" });
       return;
     }
 

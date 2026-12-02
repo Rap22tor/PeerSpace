@@ -26,7 +26,10 @@ function useGroupDetail(groupId: number): LoadState {
         setState({ status: "ready", group });
       })
       .catch((error: unknown) => {
-        if (error instanceof ApiError && error.status === 404) {
+        if (
+          error instanceof ApiError &&
+          (error.status === 400 || error.status === 404)
+        ) {
           setState({ status: "notFound" });
           return;
         }
