@@ -1,21 +1,17 @@
-import { get } from "../backendRaw";
+import { get, post } from "../backendRaw";
+import type { CreateGroupRequest } from "../../../shared/groupSchemas";
 import type {
   CatalogGroupItem,
-  UserGroupCardItem,
+  CreateGroupResponse,
   GroupDetail,
+  GroupDetailResponse,
+  GroupListResponse,
+  GroupWithMembership,
+  MyGroupsResponse,
+  UserGroupCardItem,
 } from "../../../shared/groupTypes";
 
-interface CatalogGroupsResponse {
-  groups: CatalogGroupItem[];
-}
-
-interface MyGroupsResponse {
-  groups: UserGroupCardItem[];
-}
-
-interface GroupDetailResponse {
-  group: GroupDetail;
-}
+export type { CreateGroupRequest };
 
 export interface GroupListFilters {
   q?: string;
@@ -35,7 +31,7 @@ export async function fetchGroups(
     isPrivateParam = filters.isPrivate ? 1 : 0;
   }
 
-  const response = await get<CatalogGroupsResponse>("/groups", {
+  const response = await get<GroupListResponse>("/groups", {
     q: filters.q,
     isPrivate: isPrivateParam,
   });
@@ -55,5 +51,13 @@ export async function fetchMyGroups(): Promise<UserGroupCardItem[]> {
 // Fetches full details and approved members for a single group.
 export async function fetchGroupById(groupId: number): Promise<GroupDetail> {
   const response = await get<GroupDetailResponse>(`/groups/${groupId}`);
+  return response.group;
+}
+
+// POST /api/groups
+export async function createGroup(
+  input: CreateGroupRequest,
+): Promise<GroupWithMembership> {
+  const response = await post<CreateGroupResponse>("/groups", input);
   return response.group;
 }
