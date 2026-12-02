@@ -8,7 +8,7 @@ import { getGroupForCommentAccess } from "./repositories/groupRepository";
 
 type RealtimeServer = Server<ClientToServerEvents, ServerToClientEvents>;
 
-// Stays undefined until initRealtime() runs, so the notify helpers do nothing in tests.
+// Stays undefined until initRealtime() runs. Until then the notify helpers do nothing.
 let io: RealtimeServer | undefined;
 
 function userRoom(userId: number): string {

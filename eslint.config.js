@@ -44,9 +44,9 @@ export default defineConfig(
     },
   },
 
-  // Server, tests and tool configs: Node globals
+  // Server and tool configs: Node globals
   {
-    files: ["src/server/**/*.ts", "tests/**/*.ts", "*.config.{ts,js}"],
+    files: ["src/server/**/*.ts", "*.config.{ts,js}"],
     languageOptions: { globals: globals.node },
   },
 

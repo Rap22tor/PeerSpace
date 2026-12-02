@@ -17,7 +17,7 @@ export function createSessionMiddleware(sessionSecret: string): RequestHandler {
   });
 }
 
-// Factory instead of a module-level app, so tests can pass an in-memory DB and skip listen().
+// Factory instead of a module-level app. index.ts passes the database and the shared session middleware.
 export function createApp(
   db: Db,
   sessionSecret: string,
@@ -53,6 +53,14 @@ export function createApp(
   });
 
   const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+    // Client errors from express.json() (invalid JSON, body too large) keep their 4xx status
+    const status: unknown = (err as { status?: unknown }).status;
+    if (typeof status === "number" && status >= 400 && status < 500) {
+      const message = status === 413 ? "Request body is too large" : "Invalid request body";
+      res.status(status).json({ error: message });
+      return;
+    }
+
     console.error(err);
     res.status(500).json({ error: "Internal server error" });
   };
