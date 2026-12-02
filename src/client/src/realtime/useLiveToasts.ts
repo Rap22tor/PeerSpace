@@ -16,15 +16,20 @@ export function useLiveToasts(): void {
     function handleDeclined() {
       showToast("Your request to join a group was declined.");
     }
+    function handleGroupDeleted(data: { groupId: number; groupName: string }) {
+      showToast(`The group ${data.groupName} was deleted.`);
+    }
 
     socket.on("kicked", handleKicked);
     socket.on("join request approved", handleApproved);
     socket.on("join request declined", handleDeclined);
+    socket.on("group deleted", handleGroupDeleted);
 
     return () => {
       socket.off("kicked", handleKicked);
       socket.off("join request approved", handleApproved);
       socket.off("join request declined", handleDeclined);
+      socket.off("group deleted", handleGroupDeleted);
     };
   }, [showToast]);
 }

@@ -3,7 +3,7 @@ import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { Server } from "socket.io";
 import type { ClientToServerEvents, ServerToClientEvents } from "../shared/socketTypes";
 import type { Db } from "./db/database";
-import { getAdminUserIds } from "./repositories/groupMemberRepository";
+import { getAdminUserIds, getGroupMembers } from "./repositories/groupMemberRepository";
 import { getGroupForCommentAccess } from "./repositories/groupRepository";
 
 type RealtimeServer = Server<ClientToServerEvents, ServerToClientEvents>;
@@ -106,4 +106,34 @@ export function notifyGroupAdminsOfRequests(db: Db, groupId: number): void {
 // Removes a user's open tabs from the group room, so they stop getting comment updates.
 export function removeUserFromGroupRoom(userId: number, groupId: number): void {
   void io?.in(userRoom(userId)).socketsLeave(groupRoom(groupId));
+}
+
+// Only approved members may stay in a private group's room. Used when a group becomes private.
+export function removeNonMembersFromGroupRoom(db: Db, groupId: number): void {
+  if (!io) {
+    return;
+  }
+  const memberRooms = getGroupMembers(db, groupId).map((member) => {
+    return userRoom(member.user_id);
+  });
+  void io.in(groupRoom(groupId)).except(memberRooms).socketsLeave(groupRoom(groupId));
+}
+
+// Tells everyone viewing the group and all its members (except the one who deleted it) that it's gone,
+// then empties its room. Each tab gets the event once, even when it is in several of these rooms.
+export function notifyGroupDeleted(groupId: number, groupName: string, memberIds: number[], deletedBy: number): void {
+  if (!io) {
+    return;
+  }
+  const rooms = memberIds.map((memberId) => {
+    return userRoom(memberId);
+  });
+  rooms.push(groupRoom(groupId));
+  io.to(rooms).except(userRoom(deletedBy)).emit("group deleted", { groupId, groupName });
+  void io.socketsLeave(groupRoom(groupId));
+}
+
+// Closes every live connection of a user, for example after they sign out.
+export function disconnectUser(userId: number): void {
+  void io?.in(userRoom(userId)).disconnectSockets(true);
 }

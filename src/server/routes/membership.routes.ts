@@ -57,6 +57,8 @@ export function membershipRouter(db: Db): Router {
     addGroupMember(db, group.group_id, userId, "member", status);
     if (status === "pending") {
       notifyGroupAdminsOfRequests(db, group.group_id);
+    } else {
+      notifyGroup(group.group_id, "members changed");
     }
 
     const body: MembershipStatusResponse = { status };
@@ -173,11 +175,15 @@ export function membershipRouter(db: Db): Router {
       }
 
       removeGroupMember(db, group.group_id, userId);
-      removeUserFromGroupRoom(userId, group.group_id);
+      // Notify before leaving the room, so the user's other tabs on this group reload too.
       if (group.status === "pending") {
         notifyGroupAdminsOfRequests(db, group.group_id);
       } else {
         notifyGroup(group.group_id, "members changed");
+      }
+      // Public groups can still be viewed after leaving, so only a private group's room is left.
+      if (group.is_private === 1) {
+        removeUserFromGroupRoom(userId, group.group_id);
       }
       res.status(204).end();
       return;
@@ -205,7 +211,10 @@ export function membershipRouter(db: Db): Router {
     }
 
     removeGroupMember(db, group.group_id, targetUserId);
-    removeUserFromGroupRoom(targetUserId, group.group_id);
+    // Public groups can still be viewed by non-members, so only a private group's room is left.
+    if (group.is_private === 1) {
+      removeUserFromGroupRoom(targetUserId, group.group_id);
+    }
     // Removing a pending request is a decline. Removing an approved member is a kick.
     if (target.status === "pending") {
       notifyUser(targetUserId, "join request declined", { groupId: group.group_id });

@@ -46,7 +46,14 @@ function useGroupDetail(groupId: number): {
           setState({ status: "notFound" });
           return;
         }
-        setState({ status: "error", message: getFormErrorMessage(error) });
+        const message = getFormErrorMessage(error);
+        // A failed reload in the background keeps the group that is already shown.
+        setState((current) => {
+          if (current.status === "ready") {
+            return current;
+          }
+          return { status: "error", message };
+        });
       });
 
     return () => {
@@ -73,8 +80,9 @@ function GroupDetailContent({ groupId }: { groupId: number }) {
 
   useGroupRoom(groupId);
 
-  // Reload the group when its members or this user's membership change
+  // Reload the group when its details, its members or this user's membership change
   useSocketEvent("members changed", reload);
+  useSocketEvent("group changed", reload);
   useOwnMembershipChanged(reload);
 
   if (state.status === "loading") {

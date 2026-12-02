@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { loginSchema, registerSchema } from "../../shared/authSchemas";
-import { requireAuth } from "../middleware/requireAuth";
+import { getUserId, requireAuth } from "../middleware/requireAuth";
+import { disconnectUser } from "../realtime";
 import { parseBody } from "../validation/parseBody";
 import bcrypt from "bcrypt";
 import type { Db } from "../db/database";
@@ -146,12 +147,15 @@ export function authRouter(db: Db): Router {
   // Destroys the session, clears the "sid" cookie, answers 204.
   // Error if not logged in
   router.post("/logout", requireAuth, (req, res) => {
+    const userId = getUserId(req);
     req.session.destroy((err) => {
       if (err) {
         res.status(500).json({ error: "Failed to destroy session." });
         return;
       }
 
+      // Other open tabs must not keep getting this user's live updates.
+      disconnectUser(userId);
       res.clearCookie("sid");
       res.status(204).end();
     });

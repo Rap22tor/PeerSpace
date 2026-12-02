@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchGroups, joinGroup } from "../api/group";
 import { useAuth } from "../auth/AuthContext";
 import { getFormErrorMessage } from "../auth/errors";
@@ -29,6 +29,8 @@ export function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadCount, reloadCatalog] = useReload();
+  // Groups whose join request is still being sent
+  const joiningGroupIds = useRef(new Set<number>());
 
   useEffect(() => {
     let cancelled = false;
@@ -61,12 +63,19 @@ export function HomePage() {
   useOwnMembershipChanged(reloadCatalog);
 
   async function handleRequestJoin(group: CatalogGroupItem) {
+    // A double click must not send a second request
+    if (joiningGroupIds.current.has(group.group_id)) {
+      return;
+    }
+    joiningGroupIds.current.add(group.group_id);
     try {
       await joinGroup(group.group_id);
       showToast(`Request to join “${group.title}” sent.`);
       reloadCatalog();
     } catch (err) {
       showToast(getFormErrorMessage(err));
+    } finally {
+      joiningGroupIds.current.delete(group.group_id);
     }
   }
 

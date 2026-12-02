@@ -53,10 +53,11 @@ export function addGroupMember(
 }
 
 // Approve a join request. Scoped to the group, so a request of another group can't be approved.
+// joined_at is set to the approval time (while pending, it is the time of the request).
 export function approveMember(db: Db, groupId: number, userId: number): number {
   const statement = db.prepare(`
     UPDATE group_members
-    SET status = 'approved'
+    SET status = 'approved', joined_at = strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')
     WHERE group_id = ? AND user_id = ? AND status = 'pending'
   `);
   return statement.run(groupId, userId).changes;

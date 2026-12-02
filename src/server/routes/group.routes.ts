@@ -24,7 +24,7 @@ import {
   getUserGroups,
   updateGroupMetadata,
 } from "../repositories/groupRepository";
-import { getGroupMembers } from "../repositories/groupMemberRepository";
+import { getGroupMembers, getPendingRequests } from "../repositories/groupMemberRepository";
 import { addComment, deleteComment, getCommentAuthorId, getGroupComments } from "../repositories/commentRepository";
 import {
   addStudySession,
@@ -33,7 +33,7 @@ import {
   getGroupStudySessions,
   updateStudySession,
 } from "../repositories/sessionRepository";
-import { notifyGroup } from "../realtime";
+import { notifyGroup, notifyGroupDeleted, removeNonMembersFromGroupRoom } from "../realtime";
 import { parseBody } from "../validation/parseBody";
 import { parseIdParam } from "../validation/params";
 
@@ -200,6 +200,13 @@ export function groupRouter(db: Db): Router {
       isPrivate: isPrivate ? 1 : 0,
     });
 
+    // Viewers reload the group. When it just became private, only approved members stay in its room
+    // (the others' reload ends in a 404).
+    notifyGroup(group.group_id, "group changed");
+    if (isPrivate && group.is_private !== 1) {
+      removeNonMembersFromGroupRoom(db, group.group_id);
+    }
+
     const updatedGroup = getGroupWithUserMembership(db, group.group_id, userId);
     if (updatedGroup === undefined) {
       throw new Error(`Group ${group.group_id} not found after updating it`);
@@ -229,8 +236,15 @@ export function groupRouter(db: Db): Router {
       return;
     }
 
+    // Read before deleting: the cascade removes the members and the open requests too.
+    const members = [...getGroupMembers(db, group.group_id), ...getPendingRequests(db, group.group_id)];
+    const memberIds = members.map((member) => {
+      return member.user_id;
+    });
+
     // Members, sessions and comments go too (ON DELETE CASCADE in schema.ts).
     deleteGroup(db, group.group_id);
+    notifyGroupDeleted(group.group_id, group.title, memberIds, userId);
     res.status(204).end();
   });
 

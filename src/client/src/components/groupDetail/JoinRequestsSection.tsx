@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PendingMembershipRequestItem } from "../../../../shared/groupMemberTypes";
 import { approveJoinRequest, fetchJoinRequests, removeMember } from "../../api/group";
 import { getFormErrorMessage } from "../../auth/errors";
@@ -20,6 +20,8 @@ export function JoinRequestsSection({ groupId, isPrivate, onApproved }: JoinRequ
   const [requests, setRequests] = useState<PendingMembershipRequestItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [reloadCount, reloadRequests] = useReload();
+  // Requests whose approve or decline is still being sent
+  const handlingUserIds = useRef(new Set<number>());
 
   useEffect(() => {
     let cancelled = false;
@@ -58,6 +60,11 @@ export function JoinRequestsSection({ groupId, isPrivate, onApproved }: JoinRequ
   }
 
   async function handleApprove(request: PendingMembershipRequestItem) {
+    // A double click (or approve and decline at once) must not send a second request
+    if (handlingUserIds.current.has(request.user_id)) {
+      return;
+    }
+    handlingUserIds.current.add(request.user_id);
     try {
       await approveJoinRequest(groupId, request.user_id);
       showToast(`${request.username} is now a member.`);
@@ -65,10 +72,16 @@ export function JoinRequestsSection({ groupId, isPrivate, onApproved }: JoinRequ
       onApproved();
     } catch (err) {
       showToast(getFormErrorMessage(err));
+    } finally {
+      handlingUserIds.current.delete(request.user_id);
     }
   }
 
   async function handleDecline(request: PendingMembershipRequestItem) {
+    if (handlingUserIds.current.has(request.user_id)) {
+      return;
+    }
+    handlingUserIds.current.add(request.user_id);
     try {
       // Declining deletes the pending membership, same endpoint as removing a member
       await removeMember(groupId, request.user_id);
@@ -76,6 +89,8 @@ export function JoinRequestsSection({ groupId, isPrivate, onApproved }: JoinRequ
       removeFromList(request.user_id);
     } catch (err) {
       showToast(getFormErrorMessage(err));
+    } finally {
+      handlingUserIds.current.delete(request.user_id);
     }
   }
 
