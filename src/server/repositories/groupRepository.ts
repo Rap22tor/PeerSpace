@@ -97,6 +97,21 @@ export function getGroupWithUserMembership(db: Db, groupId: number, userId: numb
   return statement.get(userId, groupId) as GroupWithMembership | undefined; // return ONE group info
 }
 
+// Returns a group when the user may access its comments. Also used for the live comment room.
+export function getGroupForCommentAccess(db: Db, groupId: number, userId: number): GroupWithMembership | undefined {
+  const group = getGroupWithUserMembership(db, groupId, userId);
+  if (!group) {
+    return undefined;
+  }
+
+  // Private groups are visible to approved members only
+  if (group.is_private === 1 && group.status !== "approved") {
+    return undefined;
+  }
+
+  return group;
+}
+
 export function getGroupInviteCode(db: Db, groupId: number): string | null | undefined {
   // invite_code can be null
   const statement = db.prepare(`SELECT invite_code FROM groups WHERE group_id = ?`);

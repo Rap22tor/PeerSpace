@@ -1,4 +1,4 @@
-import express, { type ErrorRequestHandler } from "express";
+import express, { type ErrorRequestHandler, type RequestHandler } from "express";
 import session from "express-session";
 import { join } from "node:path";
 import type { Db } from "./db/database";
@@ -6,20 +6,27 @@ import { authRouter } from "./routes/auth.routes";
 import { groupRouter } from "./routes/group.routes";
 import { membershipRouter } from "./routes/membership.routes";
 
+// One session store per call. index.ts reuses the same instance for Socket.IO.
+export function createSessionMiddleware(sessionSecret: string): RequestHandler {
+  return session({
+    name: "sid",
+    secret: sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: "lax", secure: "auto" },
+  });
+}
+
 // Factory instead of a module-level app, so tests can pass an in-memory DB and skip listen().
-export function createApp(db: Db, sessionSecret: string) {
+export function createApp(
+  db: Db,
+  sessionSecret: string,
+  sessionMiddleware: RequestHandler = createSessionMiddleware(sessionSecret),
+) {
   const app = express();
 
   app.use(express.json());
-  app.use(
-    session({
-      name: "sid",
-      secret: sessionSecret,
-      resave: false,
-      saveUninitialized: false,
-      cookie: { httpOnly: true, sameSite: "lax", secure: "auto" },
-    }),
-  );
+  app.use(sessionMiddleware);
 
   app.get("/api/health", (_req, res) => {
     const row = db.prepare("SELECT 1 AS ok").get() as { ok: number };

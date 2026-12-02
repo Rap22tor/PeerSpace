@@ -10,8 +10,6 @@ import { firstError } from "./firstError";
 
 export { MIN_PASSWORD_LENGTH };
 
-const STRONG_PASSWORD_LENGTH = 12;
-
 export interface PasswordRule {
   id: string;
   label: string;
@@ -36,17 +34,6 @@ export const passwordRules: readonly PasswordRule[] = [
 ];
 
 export const PASSWORD_HINT = `At least ${MIN_PASSWORD_LENGTH} characters, with one number.`;
-
-export function getPasswordStrength(password: string): number {
-  const metCount = passwordRules.filter((rule) => {
-    return rule.test(password);
-  }).length;
-  const allMet = metCount === passwordRules.length;
-  if (allMet && password.length >= STRONG_PASSWORD_LENGTH) {
-    return metCount + 1;
-  }
-  return metCount;
-}
 
 export function validateName(name: string): string | undefined {
   // TODO validate unique username (needs the server: 409 on register)

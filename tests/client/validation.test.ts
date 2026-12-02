@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  getPasswordStrength,
   validateEmail,
   validateLoginPassword,
   validateName,
@@ -56,14 +55,6 @@ describe("validateLoginPassword", () => {
   it("only requires that something was entered", () => {
     expect(validateLoginPassword("x")).toBeUndefined();
     expect(validateLoginPassword("")).toBeDefined();
-  });
-});
-
-describe("getPasswordStrength", () => {
-  it("counts met rules, plus one for a long password that meets all", () => {
-    expect(getPasswordStrength("")).toBe(0);
-    expect(getPasswordStrength("abcdefghij")).toBe(1);
-    expect(getPasswordStrength("abcdefg1")).toBe(2);
   });
 });
 

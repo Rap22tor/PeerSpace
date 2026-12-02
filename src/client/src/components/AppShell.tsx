@@ -1,8 +1,11 @@
 import { Outlet } from "react-router";
+import { useLiveToasts } from "../realtime/useLiveToasts";
 import { AppHeader } from "./AppHeader";
 
 // The wrapper around every signed-in page. Used as a layout route, so new pages just become children of it.
 export function AppShell() {
+  useLiveToasts();
+
   return (
     <div className="flex min-h-screen flex-col">
       <AppHeader />

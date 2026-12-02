@@ -10,6 +10,7 @@ import {
   getPendingRequests,
   removeGroupMember,
 } from "../repositories/groupMemberRepository";
+import { notifyGroup, notifyGroupAdminsOfRequests, notifyUser, removeUserFromGroupRoom } from "../realtime";
 import { parseIdParam } from "../validation/params";
 
 function isGroupFull(db: Db, groupId: number, maxCapacity: number): boolean {
@@ -54,6 +55,9 @@ export function membershipRouter(db: Db): Router {
     // Public groups: member right away. Private groups: an admin approves first.
     const status = group.is_private === 1 ? "pending" : "approved";
     addGroupMember(db, group.group_id, userId, "member", status);
+    if (status === "pending") {
+      notifyGroupAdminsOfRequests(db, group.group_id);
+    }
 
     const body: MembershipStatusResponse = { status };
     res.status(201).json(body);
@@ -124,6 +128,9 @@ export function membershipRouter(db: Db): Router {
     }
 
     approveMember(db, group.group_id, targetUserId);
+    notifyUser(targetUserId, "join request approved", { groupId: group.group_id });
+    notifyGroupAdminsOfRequests(db, group.group_id);
+    notifyGroup(group.group_id, "members changed");
     const body: MembershipStatusResponse = { status: "approved" };
     res.status(200).json(body);
   });
@@ -166,6 +173,12 @@ export function membershipRouter(db: Db): Router {
       }
 
       removeGroupMember(db, group.group_id, userId);
+      removeUserFromGroupRoom(userId, group.group_id);
+      if (group.status === "pending") {
+        notifyGroupAdminsOfRequests(db, group.group_id);
+      } else {
+        notifyGroup(group.group_id, "members changed");
+      }
       res.status(204).end();
       return;
     }
@@ -192,6 +205,15 @@ export function membershipRouter(db: Db): Router {
     }
 
     removeGroupMember(db, group.group_id, targetUserId);
+    removeUserFromGroupRoom(targetUserId, group.group_id);
+    // Removing a pending request is a decline. Removing an approved member is a kick.
+    if (target.status === "pending") {
+      notifyUser(targetUserId, "join request declined", { groupId: group.group_id });
+      notifyGroupAdminsOfRequests(db, group.group_id);
+    } else {
+      notifyUser(targetUserId, "kicked", { groupId: group.group_id, groupName: group.title });
+      notifyGroup(group.group_id, "members changed");
+    }
     res.status(204).end();
   });
 

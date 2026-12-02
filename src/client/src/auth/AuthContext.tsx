@@ -9,6 +9,7 @@ import {
   type RegisterInput,
 } from "../api/auth";
 import { type CurrentUser } from "../../../shared/authTypes";
+import { socket } from "../realtime/socket";
 
 type AuthStatus = "loading" | "authenticated" | "anonymous";
 
@@ -29,6 +30,16 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
+  const isSignedIn = user !== null;
+
+  // The live connection only exists while someone is signed in
+  useEffect(() => {
+    if (isSignedIn) {
+      socket.connect();
+    } else {
+      socket.disconnect();
+    }
+  }, [isSignedIn]);
 
   useEffect(() => {
     let cancelled = false;

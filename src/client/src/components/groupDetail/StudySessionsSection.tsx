@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { StudySession } from "../../../../shared/sessionTypes";
 import { deleteSession, fetchSessions } from "../../api/session";
 import { getFormErrorMessage } from "../../auth/errors";
+import { useReload } from "../../hooks/useReload";
 import { useToast } from "../../toast/ToastContext";
 import { Button } from "../Button";
 import { ConfirmDialog } from "../ConfirmDialog";
@@ -20,7 +21,7 @@ export function StudySessionsSection({ groupId, isMember, isAdmin }: StudySessio
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [reloadCount, setReloadCount] = useState(0);
+  const [reloadCount, reloadSessions] = useReload();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<StudySession | null>(null);
@@ -55,12 +56,6 @@ export function StudySessionsSection({ groupId, isMember, isAdmin }: StudySessio
       cancelled = true;
     };
   }, [groupId, isMember, reloadCount]);
-
-  function reloadSessions() {
-    setReloadCount((count) => {
-      return count + 1;
-    });
-  }
 
   function handleAddSession() {
     setEditingSession(null);

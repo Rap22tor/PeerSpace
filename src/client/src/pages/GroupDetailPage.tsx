@@ -11,6 +11,10 @@ import { JoinRequestsSection } from "../components/groupDetail/JoinRequestsSecti
 import { MembershipAction } from "../components/groupDetail/MembershipAction";
 import { MembersSection } from "../components/groupDetail/MembersSection";
 import { StudySessionsSection } from "../components/groupDetail/StudySessionsSection";
+import { useReload } from "../hooks/useReload";
+import { useGroupRoom } from "../realtime/useGroupRoom";
+import { useOwnMembershipChanged } from "../realtime/useOwnMembershipChanged";
+import { useSocketEvent } from "../realtime/useSocketEvent";
 
 type LoadState =
   | { status: "loading" }
@@ -23,7 +27,7 @@ function useGroupDetail(groupId: number): {
   reload: () => void;
 } {
   const [state, setState] = useState<LoadState>({ status: "loading" });
-  const [reloadCount, setReloadCount] = useState(0);
+  const [reloadCount, reload] = useReload();
 
   useEffect(() => {
     let cancelled = false;
@@ -50,12 +54,6 @@ function useGroupDetail(groupId: number): {
     };
   }, [groupId, reloadCount]);
 
-  function reload() {
-    setReloadCount((count) => {
-      return count + 1;
-    });
-  }
-
   return { state, reload };
 }
 
@@ -72,6 +70,12 @@ export function GroupDetailPage() {
 function GroupDetailContent({ groupId }: { groupId: number }) {
   const { state, reload } = useGroupDetail(groupId);
   const { user } = useAuth();
+
+  useGroupRoom(groupId);
+
+  // Reload the group when its members or this user's membership change
+  useSocketEvent("members changed", reload);
+  useOwnMembershipChanged(reload);
 
   if (state.status === "loading") {
     return (

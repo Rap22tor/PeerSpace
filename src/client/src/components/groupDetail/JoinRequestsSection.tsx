@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { PendingMembershipRequestItem } from "../../../../shared/groupMemberTypes";
 import { approveJoinRequest, fetchJoinRequests, removeMember } from "../../api/group";
 import { getFormErrorMessage } from "../../auth/errors";
+import { useReload } from "../../hooks/useReload";
+import { useSocketEvent } from "../../realtime/useSocketEvent";
 import { useToast } from "../../toast/ToastContext";
 import { Avatar } from "../Avatar";
 import { RowActionButton } from "./RowActionButton";
@@ -17,6 +19,7 @@ export function JoinRequestsSection({ groupId, isPrivate, onApproved }: JoinRequ
   const { showToast } = useToast();
   const [requests, setRequests] = useState<PendingMembershipRequestItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [reloadCount, reloadRequests] = useReload();
 
   useEffect(() => {
     let cancelled = false;
@@ -41,7 +44,9 @@ export function JoinRequestsSection({ groupId, isPrivate, onApproved }: JoinRequ
     return () => {
       cancelled = true;
     };
-  }, [groupId, showToast]);
+  }, [groupId, reloadCount, showToast]);
+
+  useSocketEvent("join requests changed", reloadRequests);
 
   // Takes a handled request out of the list shown here
   function removeFromList(userId: number) {

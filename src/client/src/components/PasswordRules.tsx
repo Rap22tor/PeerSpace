@@ -1,4 +1,4 @@
-import { getPasswordStrength, passwordRules } from "../validation/auth";
+import { passwordRules } from "../validation/auth";
 import { CheckIcon, CircleIcon } from "./icons";
 
 interface PasswordRulesProps {

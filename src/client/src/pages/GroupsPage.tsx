@@ -4,6 +4,8 @@ import { ApiError } from "../backendRaw";
 import { GroupCard } from "../components/GroupCard";
 import { SearchInput } from "../components/SearchInput";
 import { SegmentedFilter, type FilterOption } from "../components/SegmentedFilter";
+import { useReload } from "../hooks/useReload";
+import { useOwnMembershipChanged } from "../realtime/useOwnMembershipChanged";
 import { type UserGroupCardItem } from "../../../shared/groupTypes";
 
 type MembershipStatusFilter = "all" | "approved" | "pending";
@@ -20,6 +22,7 @@ export function GroupsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadCount, reloadGroups] = useReload();
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +48,10 @@ export function GroupsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadCount]);
+
+  // A pending request turns into a membership, or a removal takes the group away, without a page reload
+  useOwnMembershipChanged(reloadGroups);
 
   const visibleGroups = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();

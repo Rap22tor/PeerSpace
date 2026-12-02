@@ -18,6 +18,7 @@ import { getUserId, requireAuth } from "../middleware/requireAuth";
 import {
   addGroup,
   deleteGroup,
+  getGroupForCommentAccess,
   getGroups,
   getGroupWithUserMembership,
   getUserGroups,
@@ -32,28 +33,13 @@ import {
   getGroupStudySessions,
   updateStudySession,
 } from "../repositories/sessionRepository";
+import { notifyGroup } from "../realtime";
 import { parseBody } from "../validation/parseBody";
 import { parseIdParam } from "../validation/params";
 
 // Code for joining a group. Generated here, never taken from the client.
 function generateInviteCode(): string {
   return randomBytes(8).toString("base64url");
-}
-
-// Returns a group when the authenticated user may access its comments.
-function getGroupForCommentAccess(db: Db, groupId: number, userId: number): GroupWithMembership | undefined {
-  // Loads the group together with the signed-in user's membership information
-  const group = getGroupWithUserMembership(db, groupId, userId);
-  if (!group) {
-    return undefined;
-  }
-
-  // Private groups are visible to approved members only
-  if (group.is_private === 1 && group.status !== "approved") {
-    return undefined;
-  }
-
-  return group;
 }
 
 // Returns a group only when the signed-in user is an approved member.
@@ -310,6 +296,7 @@ export function groupRouter(db: Db): Router {
       userId,
       content: result.value.content,
     });
+    notifyGroup(group.group_id, "comments changed");
     const body: CreateCommentResponse = { commentId };
     res.status(201).json(body);
   });
@@ -360,6 +347,7 @@ export function groupRouter(db: Db): Router {
     }
 
     deleteComment(db, group.group_id, commentId);
+    notifyGroup(group.group_id, "comments changed");
     res.status(204).end();
   });
 

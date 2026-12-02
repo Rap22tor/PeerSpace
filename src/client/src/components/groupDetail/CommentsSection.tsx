@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { CommentWithAuthor } from "../../../../shared/commentTypes";
 import { deleteComment, fetchComments } from "../../api/comment";
 import { getFormErrorMessage } from "../../auth/errors";
+import { useReload } from "../../hooks/useReload";
+import { useSocketEvent } from "../../realtime/useSocketEvent";
 import { useToast } from "../../toast/ToastContext";
 import { SectionCard } from "../SectionCard";
 import { AddCommentForm } from "./AddCommentForm";
@@ -19,7 +21,7 @@ export function CommentsSection({ groupId, currentUserId, isMember, isAdmin }: C
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [reloadCount, setReloadCount] = useState(0);
+  const [reloadCount, reloadComments] = useReload();
 
   useEffect(() => {
     let cancelled = false;
@@ -47,11 +49,7 @@ export function CommentsSection({ groupId, currentUserId, isMember, isAdmin }: C
     };
   }, [groupId, reloadCount]);
 
-  function reloadComments() {
-    setReloadCount((count) => {
-      return count + 1;
-    });
-  }
+  useSocketEvent("comments changed", reloadComments);
 
   // authors can delete their own comments, admins can delete all of them
   function canDelete(comment: CommentWithAuthor) {

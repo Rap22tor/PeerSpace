@@ -8,6 +8,7 @@ Fullstack application (Frontend + Backend + Database)
 - **Frontend**: React + Vite / TypeScript, styled with Tailwind CSS
 - **Backend**: Node.js + Express API / TypeScript
 - **Database**: SQLite
+- **Realtime**: Socket.IO, for live updates to signed-in users
 
 Automated testing of all backend code, as well as security
 relevant code.
@@ -89,7 +90,7 @@ This starts two processes side by side:
 | Vite dev server (`web`) | http://localhost:5173 | Serves the React client with hot reload. **Open this one while developing.** |
 | Express API (`api`) | http://localhost:3000 | Runs the backend with `tsx watch`, which restarts on changes in `src/server`. |
 
-Vite proxies every `/api` request to Express, so the browser only talks to
+Vite proxies every `/api` and `/socket.io` request to Express, so the browser only talks to
 port 5173 and session cookies stay same-origin.
 
 > Port 3000 also serves a copy of the client, but that is the last production
@@ -137,13 +138,14 @@ so restart it after every change. This is the mode the course expects
   - Members can leave a group, admins can remove members. A full group accepts no new members.
 - **Interactive Study Sessions**: Admins can schedule, update, or remove upcoming study sessions (including date, time, and conference links) for group members.
 - **Group Discussions**: Integrated comment sections allowing members to collaborate, share resources, and communicate within their groups (with strict access privacy for private groups).
+- **Live Updates**: Comments, member lists and join requests update in open tabs without a reload. You get a toast when your own membership changes (approved, declined or removed).
 - **Robust Access Control**: Comprehensive ownership and membership checks ensuring that only authorized administrators can modify group settings, manage participants, or handle sessions.
 
 ## AI Usage
 
 In accordance with the rules set out by the professor for this project, AI was used responsibly in the development
-of this project. AI was used to validate architecture decisions, discuss ideas and generate boilerplate code.
-All code in the final product was either hand-written or validated by the team members themselves.
+of this project. AI was used to validate architecture decisions, discuss ideas, generate boilerplate and build out features. 
+All code in the final submission was either hand-written or validated by the team members themselves.
 
 Tools used:
 - Claude Code

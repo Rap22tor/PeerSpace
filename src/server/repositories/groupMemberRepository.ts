@@ -62,6 +62,19 @@ export function approveMember(db: Db, groupId: number, userId: number): number {
   return statement.run(groupId, userId).changes;
 }
 
+// Approved admins of a group. They are told when join requests change.
+export function getAdminUserIds(db: Db, groupId: number): number[] {
+  const statement = db.prepare(`
+    SELECT user_id
+    FROM group_members
+    WHERE group_id = ? AND role = 'admin' AND status = 'approved'
+  `);
+
+  return (statement.all(groupId) as { user_id: number }[]).map((row) => {
+    return row.user_id;
+  });
+}
+
 // Decline new request OR remove a member from a group
 export function removeGroupMember(db: Db, groupId: number, userId: number): number {
   const statement = db.prepare(`

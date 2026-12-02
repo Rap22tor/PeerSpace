@@ -7,6 +7,8 @@ import { CreateGroupButton } from "../components/CreateGroupButton";
 import { GroupCard } from "../components/GroupCard";
 import { SearchInput } from "../components/SearchInput";
 import { SegmentedFilter, type FilterOption } from "../components/SegmentedFilter";
+import { useReload } from "../hooks/useReload";
+import { useOwnMembershipChanged } from "../realtime/useOwnMembershipChanged";
 import { useToast } from "../toast/ToastContext";
 import { type CatalogGroupItem } from "../../../shared/groupTypes";
 
@@ -26,7 +28,7 @@ export function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [reloadCount, setReloadCount] = useState(0);
+  const [reloadCount, reloadCatalog] = useReload();
 
   useEffect(() => {
     let cancelled = false;
@@ -56,13 +58,13 @@ export function HomePage() {
     };
   }, [filter, reloadCount]);
 
+  useOwnMembershipChanged(reloadCatalog);
+
   async function handleRequestJoin(group: CatalogGroupItem) {
     try {
       await joinGroup(group.group_id);
       showToast(`Request to join “${group.title}” sent.`);
-      setReloadCount((count) => {
-        return count + 1;
-      });
+      reloadCatalog();
     } catch (err) {
       showToast(getFormErrorMessage(err));
     }
@@ -91,9 +93,7 @@ export function HomePage() {
         <CreateGroupButton
           onCreated={(group) => {
             showToast(`Group “${group.title}” created.`);
-            setReloadCount((count) => {
-              return count + 1;
-            });
+            reloadCatalog();
           }}
         />
       </section>
