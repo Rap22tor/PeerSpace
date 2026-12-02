@@ -38,10 +38,7 @@ export function findUserById(db: Db, userId: number): PublicUser | undefined {
   return statement.get(userId) as PublicUser | undefined;
 }
 
-export function findUserByUsername(
-  db: Db,
-  username: string,
-): PublicUser | undefined {
+export function findUserByUsername(db: Db, username: string): PublicUser | undefined {
   const statement = db.prepare(`
     SELECT user_id, username, email, created_at
     FROM users

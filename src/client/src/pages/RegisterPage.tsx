@@ -28,7 +28,6 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<RegisterErrors>({});
-  // The server's message when the email is taken (409), shown with a sign in link.
   const [emailTaken, setEmailTaken] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -73,7 +72,6 @@ export function RegisterPage() {
         email: email.trim(),
         password,
       });
-      // On success the auth state changes and GuestOnly redirects us.
     } catch (error) {
       handleSubmitError(error);
     } finally {
@@ -108,10 +106,7 @@ export function RegisterPage() {
     );
 
   return (
-    <AuthLayout
-      title="Create your account"
-      subtitle="Get started with PeerSpace"
-    >
+    <AuthLayout title="Create your account" subtitle="Get started with PeerSpace">
       <form
         className="flex flex-col gap-5"
         noValidate
@@ -162,9 +157,7 @@ export function RegisterPage() {
             describedBy={password === "" ? undefined : rulesId}
             error={errors.password}
           />
-          {password === "" ? null : (
-            <PasswordRules id={rulesId} password={password} />
-          )}
+          {password === "" ? null : <PasswordRules id={rulesId} password={password} />}
         </div>
         <Button>{submitting ? "Creating account…" : "Create account"}</Button>
       </form>

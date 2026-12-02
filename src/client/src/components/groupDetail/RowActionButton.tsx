@@ -11,11 +11,7 @@ const TONE_CLASSES = {
   danger: "hover:border-danger hover:bg-danger-soft hover:text-danger",
 };
 
-export function RowActionButton({
-  children,
-  onClick,
-  tone = "default",
-}: RowActionButtonProps) {
+export function RowActionButton({ children, onClick, tone = "default" }: RowActionButtonProps) {
   return (
     <button
       type="button"

@@ -19,3 +19,13 @@ export interface UpdateStudySessionInput {
   scheduledAt: string;
   meetingLink?: string | null;
 }
+
+// response body of GET /api/groups/:id/sessions
+export interface StudySessionListResponse {
+  sessions: StudySession[];
+}
+
+// response body of POST and PUT /api/groups/:id/sessions(/:sessionId)
+export interface StudySessionResponse {
+  session: StudySession;
+}

@@ -3,10 +3,7 @@
 // personal project (credited in the README).
 
 type QueryParameter = string | number | boolean;
-type QueryParameters = Record<
-  string,
-  QueryParameter | QueryParameter[] | undefined
->;
+type QueryParameters = Record<string, QueryParameter | QueryParameter[] | undefined>;
 type RequestBody = Record<string, unknown>;
 
 // Per-field messages the server may add to a 400 response: { fields: { email: "..." } }.
@@ -25,12 +22,7 @@ export class ApiError extends Error {
 }
 
 function getErrorMessage(body: unknown): string {
-  if (
-    typeof body === "object" &&
-    body !== null &&
-    "error" in body &&
-    typeof body.error === "string"
-  ) {
+  if (typeof body === "object" && body !== null && "error" in body && typeof body.error === "string") {
     return body.error;
   }
   return "Something went wrong";
@@ -46,9 +38,7 @@ function getFieldErrors(body: unknown): FieldErrors {
   }
 
   const result: FieldErrors = {};
-  for (const [name, message] of Object.entries(
-    fields as Record<string, unknown>,
-  )) {
+  for (const [name, message] of Object.entries(fields as Record<string, unknown>)) {
     if (typeof message === "string") {
       result[name] = message;
     }
@@ -76,11 +66,7 @@ function buildQueryString(params: QueryParameters): string {
   return query === "" ? "" : `?${query}`;
 }
 
-async function request<T>(
-  method: string,
-  path: string,
-  body?: RequestBody,
-): Promise<T> {
+async function request<T>(method: string, path: string, body?: RequestBody): Promise<T> {
   const init: RequestInit = {
     method,
     credentials: "same-origin", // send the session cookie

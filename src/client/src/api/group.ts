@@ -1,5 +1,10 @@
-import { get, post } from "../backendRaw";
-import type { CreateGroupRequest } from "../../../shared/groupSchemas";
+import { del, get, post, put } from "../backendRaw";
+import type { CreateGroupRequest, UpdateGroupRequest } from "../../../shared/groupSchemas";
+import type {
+  JoinRequestListResponse,
+  MembershipStatusResponse,
+  PendingMembershipRequestItem,
+} from "../../../shared/groupMemberTypes";
 import type {
   CatalogGroupItem,
   CreateGroupResponse,
@@ -8,24 +13,18 @@ import type {
   GroupListResponse,
   GroupWithMembership,
   MyGroupsResponse,
+  UpdateGroupResponse,
   UserGroupCardItem,
 } from "../../../shared/groupTypes";
 
-export type { CreateGroupRequest };
+export type { CreateGroupRequest, UpdateGroupRequest };
 
 export interface GroupListFilters {
   q?: string;
   isPrivate?: boolean;
 }
 
-// One function per endpoint, typed with the shared request and response types.
-// Paths are relative to /api. Errors reject with an ApiError (see backendRaw.ts).
-
-// GET /api/groups
-// Fetches catalog groups with member counts and current user's status
-export async function fetchGroups(
-  filters: GroupListFilters = {},
-): Promise<CatalogGroupItem[]> {
+export async function fetchGroups(filters: GroupListFilters = {}): Promise<CatalogGroupItem[]> {
   let isPrivateParam: number | undefined;
   if (filters.isPrivate !== undefined) {
     isPrivateParam = filters.isPrivate ? 1 : 0;
@@ -38,26 +37,45 @@ export async function fetchGroups(
   return response.groups;
 }
 
-// GET /api/groups/me from backendRaw.ts, then browser sends HTTP on Express server
-// where groupRouter (router.get("/me", ...)) processes it
-// Fetches groups where the current user is approved or has a pending join request
-// is used in GroupsPage.tsx
 export async function fetchMyGroups(): Promise<UserGroupCardItem[]> {
   const response = await get<MyGroupsResponse>("/groups/me");
   return response.groups;
 }
 
-// GET /api/groups/:id
-// Fetches full details and approved members for a single group.
 export async function fetchGroupById(groupId: number): Promise<GroupDetail> {
   const response = await get<GroupDetailResponse>(`/groups/${groupId}`);
   return response.group;
 }
 
-// POST /api/groups
-export async function createGroup(
-  input: CreateGroupRequest,
-): Promise<GroupWithMembership> {
+export async function createGroup(input: CreateGroupRequest): Promise<GroupWithMembership> {
   const response = await post<CreateGroupResponse>("/groups", input);
   return response.group;
+}
+
+export async function updateGroup(groupId: number, input: UpdateGroupRequest): Promise<GroupWithMembership> {
+  const response = await put<UpdateGroupResponse>(`/groups/${groupId}`, input);
+  return response.group;
+}
+
+export async function deleteGroup(groupId: number): Promise<void> {
+  await del<null>(`/groups/${groupId}`);
+}
+
+// creates a pending request for private groups, joins a public one
+export async function joinGroup(groupId: number): Promise<"approved" | "pending"> {
+  const response = await post<MembershipStatusResponse>(`/groups/${groupId}/join`);
+  return response.status;
+}
+
+export async function fetchJoinRequests(groupId: number): Promise<PendingMembershipRequestItem[]> {
+  const response = await get<JoinRequestListResponse>(`/groups/${groupId}/requests`);
+  return response.requests;
+}
+
+export async function approveJoinRequest(groupId: number, userId: number): Promise<void> {
+  await post<MembershipStatusResponse>(`/groups/${groupId}/requests/${userId}/approve`);
+}
+
+export async function removeMember(groupId: number, userId: number): Promise<void> {
+  await del<null>(`/groups/${groupId}/members/${userId}`);
 }

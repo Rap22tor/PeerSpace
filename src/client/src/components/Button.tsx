@@ -3,8 +3,7 @@ import type { ReactNode } from "react";
 interface ButtonProps {
   children: ReactNode;
   type?: "submit" | "button";
-  // "primary" is the filled main action, "secondary" an outlined one (Cancel).
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "danger";
   fullWidth?: boolean;
   disabled?: boolean;
   onClick?: () => void;
@@ -16,6 +15,7 @@ const BASE_CLASSES =
 const VARIANT_CLASSES = {
   primary: "bg-fg text-page",
   secondary: "border border-line text-fg hover:border-field",
+  danger: "border border-danger text-danger hover:bg-danger-soft",
 };
 
 export function Button({

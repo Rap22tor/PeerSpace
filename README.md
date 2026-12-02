@@ -1,6 +1,21 @@
 # PeerSpace - Study group finder
 A study group finder application as the final project for the Advanced Web Programming course @ SeoulTech.
 
+## Features
+
+- **Accounts**: register, sign in and sign out, with cookie-based sessions.
+- **Group catalog**: browse public and private groups, filter by visibility and search by title or tags.
+  A private group shows only its title, description and tags until you are a member.
+- **My Groups**: the groups you belong to or have asked to join, filterable by status.
+- **Groups**: create public or private groups with a member limit (1–50). Admins can edit a group, only the owner can delete it.
+- **Membership**: join a public group with one click. A private group needs a join request that an admin approves or declines.
+  Members can leave (the owner can't), admins can remove members, and a full group takes no new members.
+- **Study sessions**: admins add, edit and delete sessions with a title, date and time, and an optional meeting link. Only members see them.
+- **Comments**: members post comments. Authors can delete their own, admins can delete any.
+  Every signed-in user can read a public group's comments; a private group's only its members.
+- **Live updates**: comments, members, join requests and group details update in open tabs without a reload.
+  You get a toast when your request is approved or declined, when you are removed, or when a group you are in is deleted.
+
 ## Architecture
 
 Fullstack application (Frontend + Backend + Database)
@@ -8,50 +23,49 @@ Fullstack application (Frontend + Backend + Database)
 - **Frontend**: React + Vite / TypeScript, styled with Tailwind CSS
 - **Backend**: Node.js + Express API / TypeScript
 - **Database**: SQLite
-
-Automated testing of all backend code, as well as security
-relevant code.
+- **Realtime**: Socket.IO, for live updates to signed-in users
+- **Validation**: Zod schemas in `src/shared`, used by both the client and the server
 
 A CI pipeline (GitHub Actions, `.github/workflows/ci.yml`) runs
-lint, the format check, the type check, the tests and the build
+lint, the format check, the type check and the build
 on every pull request to master and on every push to master.
 
-Auth is handled by a custom implementation using express
-sessions with bcrypt. This is not production grade and 
-should usually not be done, but for this type of project
-and to learn how this stuff works, this is fine.
+Authentication is a custom implementation with express-session and bcrypt, written to learn how it works.
+A production app would use a proven auth library or provider, and a persistent session store instead of
+express-session's in-memory default.
 
 ### Requirements
 
-- Node 26
+- Node 25 or newer (CI uses Node 26)
 
-### Additional requirements set by the course:
-- **Safe SQL** Every query uses parameters ( ?
-placeholders). No user input is ever
-concatenated into SQL.
-- **Status Codes** Correct codes for each outcome: 200,
-201, 400, 401, 403 or 404, 409, 500.
-- **Registration** Server-side validation of every field;
-duplicate email returns 409.
-- **Password storage** Passwords hashed with bcrypt (cost
-10 or more). Never stored or logged in
-plaintext.
-- **Sessions** express-session with an httpOnly, sameSite
-cookie; session regenerated on login and destroyed on
-logout. Same error message for unknown email and wrong 
-password.
-- **Authentication** A requireAuth middleware protects
-every private route (401 when not signed in). 
-- **Authorization** Every read, update and delete is
-filtered by the session's userId. owner_id is never 
-taken from the browser. Another user's record returns 403 
-or 404
-- **Frontend Pages** use fetch() for every API call,
-show the server's messages, and insert user data with 
-textContent, not innerHTML.
-- **Secrets and repo** SESSION_SECRET (32+ characters)
-in .env; .env, node_modules and the database file listed 
-in .gitignore. Code in a GitHub repository.
+## Course requirements
+
+- **Safe SQL** Every query uses parameters (`?` placeholders). No user input is ever concatenated into SQL.
+- **Status Codes** Correct codes for each outcome: 200, 201, 204, 400, 401, 403 or 404, 409, 413 (request body over 100 kB) and 500.
+- **Registration** Server-side validation of every field; a duplicate email or username returns 409.
+- **Password storage** Passwords hashed with bcrypt (cost 10 or more). Never stored or logged in plaintext.
+- **Sessions** express-session with an httpOnly, sameSite cookie; the session is regenerated on login and registration
+  and destroyed on logout. Same error message for unknown email and wrong password.
+- **Authentication** A requireAuth middleware protects every private route (401 when not signed in).
+  Socket.IO connections without a signed-in session are refused.
+- **Authorization** Every route that reads or changes a group's details, members, sessions or comments checks the
+  signed-in user's membership and role in that group. User and owner ids always come from the session, never from
+  the browser. Something the user may not see returns 404; an action they
+  may not take returns 403.
+- **Frontend** Every API call goes through `fetch()` (`src/client/src/backendRaw.ts`), and the server's error messages
+  are shown as they are. React renders all user data as text; nothing uses `innerHTML` or `dangerouslySetInnerHTML`.
+  Live updates come over Socket.IO, after which the page reloads the data with `fetch()`.
+- **Secrets and repo** SESSION_SECRET (32+ characters) in .env; .env, node_modules and the database file are listed
+  in .gitignore. Code in a GitHub repository.
+
+## Project structure
+
+```text
+src/
+  client/    React app (Vite root): pages, components, API calls, live updates
+  server/    Express API: routes, repositories (SQL), Socket.IO, database setup
+  shared/    Zod schemas and types used by both client and server
+```
 
 ## Development
 
@@ -73,8 +87,13 @@ in .gitignore. Code in a GitHub repository.
    The server refuses to start if the secret is missing or too short.
    `.env` is gitignored, never commit it.
 
-The SQLite database file is created automatically at `DB_PATH`
-(default `./data/app.db`) on first start.
+| Variable | Default | Purpose |
+|---|---|---|
+| `SESSION_SECRET` | none, required | Signs the session cookie. At least 32 characters. |
+| `PORT` | `3000` | Port of the Express server |
+| `DB_PATH` | `./data/app.db` | Location of the SQLite database file |
+
+The SQLite database file is created automatically at `DB_PATH` on first start.
 
 ### Running with live reload
 
@@ -87,10 +106,13 @@ This starts two processes side by side:
 | Process | URL | What it does |
 |---|---|---|
 | Vite dev server (`web`) | http://localhost:5173 | Serves the React client with hot reload. **Open this one while developing.** |
-| Express API (`api`) | http://localhost:3000 | Runs the backend with `tsx watch`, which restarts on changes in `src/server`. |
+| Express API (`api`) | http://localhost:3000 | Runs the backend with `tsx watch`, which restarts on changes in `src/server` and `src/shared`. |
 
-Vite proxies every `/api` request to Express, so the browser only talks to
+Vite proxies every `/api` and `/socket.io` request to Express, so the browser only talks to
 port 5173 and session cookies stay same-origin.
+
+Sessions live in the server's memory (express-session's default store), so every server restart signs
+everyone out. In `npm run dev` that includes each restart after you edit server code.
 
 > Port 3000 also serves a copy of the client, but that is the last production
 > build from `dist/client`. It does not reload when you edit files. If your
@@ -111,9 +133,7 @@ so restart it after every change. This is the mode the course expects
 
 | Command | Purpose |
 |---|---|
-| `npm test` | Run all tests once (Vitest) |
-| `npm run test:security` | Run only the security tests in `tests/security` |
-| `npm run typecheck` | Type-check client, server and tests with `tsc` |
+| `npm run typecheck` | Type-check client and server with `tsc` |
 | `npm run build` | Build the client into `dist/client` |
 | `npm run lint` | Lint with ESLint (`npm run lint:fix` applies auto-fixes) |
 | `npm run format` | Format with Prettier (`npm run format:check` only checks) |
@@ -127,22 +147,11 @@ so restart it after every change. This is the mode the course expects
   `BACKEND_URL` prefix were dropped (we use same-origin session cookies), errors
   carry the server's own message, and only JSON is handled.
 
-## Features
-
-- **User Authentication & Session Management**: Secure registration and login using `bcrypt` password hashing and cookie-based sessions (`express-session` with `httpOnly` and `sameSite` configuration).
-- **Group Catalog & Discovery**: Browse public and private study groups, with advanced filtering and real-time search by title/tags.
-- **Flexible Group Management**: 
-  - Create public or private study groups with custom capacity limits and unique invite links.
-  - Direct member addition via system usernames or invite links, with pending request approvals for private groups.
-- **Interactive Study Sessions**: Admins can schedule, update, or remove upcoming study sessions (including date, time, and conference links) for group members.
-- **Group Discussions**: Integrated comment sections allowing members to collaborate, share resources, and communicate within their groups (with strict access privacy for private groups).
-- **Robust Access Control**: Comprehensive ownership and membership checks ensuring that only authorized administrators can modify group settings, manage participants, or handle sessions.
-
 ## AI Usage
 
 In accordance with the rules set out by the professor for this project, AI was used responsibly in the development
-of this project. AI was used to validate architecture decisions, discuss ideas and generate boilerplate code.
-All code in the final product was either hand-written or validated by the team members themselves.
+of this project. AI was used to validate architecture decisions, discuss ideas, generate boilerplate and build out features.
+All code in the final submission was either hand-written or validated by the team members themselves.
 
 Tools used:
 - Claude Code

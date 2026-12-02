@@ -6,5 +6,10 @@ export default defineConfig({
   root: "src/client",
   plugins: [react(), tailwindcss()],
   build: { outDir: "../../dist/client", emptyOutDir: true },
-  server: { proxy: { "/api": "http://localhost:3000" } },
+  server: {
+    proxy: {
+      "/api": "http://localhost:3000",
+      "/socket.io": { target: "http://localhost:3000", ws: true },
+    },
+  },
 });

@@ -8,22 +8,11 @@ interface TextAreaFieldProps {
   rows?: number;
   placeholder?: string;
   hint?: string;
-  // Shown under the field and announced to screen readers when it appears.
   error?: ReactNode;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
-// A labelled multi-line input with the same underline look as TextField.
-export function TextAreaField({
-  label,
-  value,
-  onChange,
-  rows = 3,
-  placeholder,
-  hint,
-  error,
-  ref,
-}: TextAreaFieldProps) {
+export function TextAreaField({ label, value, onChange, rows = 3, placeholder, hint, error, ref }: TextAreaFieldProps) {
   const id = useId();
 
   const hasError = Boolean(error);
@@ -59,9 +48,7 @@ export function TextAreaField({
           }}
           placeholder={placeholder}
           aria-invalid={hasError ? true : undefined}
-          aria-describedby={
-            describedIds.length > 0 ? describedIds.join(" ") : undefined
-          }
+          aria-describedby={describedIds.length > 0 ? describedIds.join(" ") : undefined}
         />
       </div>
       {hint !== undefined ? (

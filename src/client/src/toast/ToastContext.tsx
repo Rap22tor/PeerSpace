@@ -1,12 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { Toast, ToastRegion } from "../components/Toast";
 
 interface ToastItem {
@@ -15,7 +7,6 @@ interface ToastItem {
 }
 
 interface ToastContextValue {
-  // Shows a short confirmation that dismisses itself.
   showToast: (message: string) => void;
 }
 
@@ -25,7 +16,6 @@ interface ToastProviderProps {
   children: ReactNode;
 }
 
-// Holds the toasts and renders them. Mounted once in main.tsx.
 export function ToastProvider({ children }: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextId = useRef(0);

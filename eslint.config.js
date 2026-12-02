@@ -44,9 +44,9 @@ export default defineConfig(
     },
   },
 
-  // Server, tests and tool configs: Node globals
+  // Server and tool configs: Node globals
   {
-    files: ["src/server/**/*.ts", "tests/**/*.ts", "*.config.{ts,js}"],
+    files: ["src/server/**/*.ts", "*.config.{ts,js}"],
     languageOptions: { globals: globals.node },
   },
 
@@ -59,10 +59,7 @@ export default defineConfig(
       "arrow-body-style": ["error", "always"],
       eqeqeq: ["error", "always"],
       // Express error handlers need all four parameters, even if `_next` is unused.
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        { argsIgnorePattern: "^_" },
-      ],
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
     },
   },
 );

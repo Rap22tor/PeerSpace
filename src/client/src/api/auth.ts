@@ -8,7 +8,6 @@ interface UserResponse {
   user: CurrentUser;
 }
 
-// GET /api/me. Rejects with a 401 ApiError when nobody is signed in.
 export async function fetchCurrentUser(): Promise<CurrentUser> {
   const response = await get<UserResponse>("/me");
   return response.user;
@@ -19,9 +18,7 @@ export async function loginRequest(input: LoginInput): Promise<CurrentUser> {
   return response.user;
 }
 
-export async function registerRequest(
-  input: RegisterInput,
-): Promise<CurrentUser> {
+export async function registerRequest(input: RegisterInput): Promise<CurrentUser> {
   const response = await post<UserResponse>("/register", input);
   return response.user;
 }

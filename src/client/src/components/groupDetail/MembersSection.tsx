@@ -1,12 +1,42 @@
+import { useState } from "react";
 import type { ApprovedGroupMemberItem } from "../../../../shared/groupMemberTypes";
+import { removeMember } from "../../api/group";
+import { getFormErrorMessage } from "../../auth/errors";
+import { useToast } from "../../toast/ToastContext";
 import { Avatar } from "../Avatar";
+import { ConfirmDialog } from "../ConfirmDialog";
+import { RowActionButton } from "./RowActionButton";
 
 interface MembersSectionProps {
+  groupId: number;
   members: ApprovedGroupMemberItem[];
   maxCapacity: number;
+  ownerId: number;
+  canManage: boolean;
+  onChanged: () => void; // callback
 }
 
-export function MembersSection({ members, maxCapacity }: MembersSectionProps) {
+export function MembersSection({ groupId, members, maxCapacity, ownerId, canManage, onChanged }: MembersSectionProps) {
+  const { showToast } = useToast();
+  // The member waiting for "are you sure?" before being removed
+  const [memberToRemove, setMemberToRemove] = useState<ApprovedGroupMemberItem | null>(null);
+
+  async function confirmRemove(member: ApprovedGroupMemberItem) {
+    setMemberToRemove(null);
+    try {
+      await removeMember(groupId, member.user_id);
+      showToast(`${member.username} was removed from the group.`);
+      onChanged();
+    } catch (err) {
+      showToast(getFormErrorMessage(err));
+    }
+  }
+
+  let removeMessage = "";
+  if (memberToRemove !== null) {
+    removeMessage = `Remove ${memberToRemove.username} from this group?`;
+  }
+
   return (
     <section>
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -21,35 +51,69 @@ export function MembersSection({ members, maxCapacity }: MembersSectionProps) {
       ) : (
         <ul className="divide-y divide-line">
           {members.map((member) => {
-            return <MemberItem key={member.user_id} member={member} />;
+            const canRemove = canManage && member.user_id !== ownerId;
+            return (
+              <MemberItem
+                key={member.user_id}
+                member={member}
+                canRemove={canRemove}
+                onRemove={() => {
+                  setMemberToRemove(member);
+                }}
+              />
+            );
           })}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={memberToRemove !== null}
+        title="Remove member"
+        message={removeMessage}
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (memberToRemove !== null) {
+            void confirmRemove(memberToRemove);
+          }
+        }}
+        onClose={() => {
+          setMemberToRemove(null);
+        }}
+      />
     </section>
   );
 }
 
-function MemberItem({ member }: { member: ApprovedGroupMemberItem }) {
+interface MemberItemProps {
+  member: ApprovedGroupMemberItem;
+  canRemove: boolean;
+  onRemove: () => void;
+}
+
+function MemberItem({ member, canRemove, onRemove }: MemberItemProps) {
   return (
     <li className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
       <div className="flex min-w-0 items-center gap-2.5">
         <Avatar name={member.username} />
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{member.username}</p>
-          <p className="text-xs text-muted">
-            Joined {new Date(member.joined_at).toLocaleDateString()}
-          </p>
+          <p className="text-xs text-muted">Joined {new Date(member.joined_at).toLocaleDateString()}</p>
         </div>
       </div>
-      <span
-        className={`shrink-0 rounded-md border px-2 py-0.5 text-xs capitalize ${
-          member.role === "admin"
-            ? "border-accent/40 bg-accent/10 font-medium text-accent"
-            : "border-line text-muted"
-        }`}
-      >
-        {member.role}
-      </span>
+      <div className="flex shrink-0 items-center gap-2">
+        <span
+          className={`rounded-md border px-2 py-0.5 text-xs capitalize ${
+            member.role === "admin" ? "border-accent/40 bg-accent/10 font-medium text-accent" : "border-line text-muted"
+          }`}
+        >
+          {member.role}
+        </span>
+        {canRemove && (
+          <RowActionButton tone="danger" onClick={onRemove}>
+            Remove
+          </RowActionButton>
+        )}
+      </div>
     </li>
   );
 }

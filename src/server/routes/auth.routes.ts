@@ -1,15 +1,11 @@
 import { Router } from "express";
 import { loginSchema, registerSchema } from "../../shared/authSchemas";
-import { requireAuth } from "../middleware/requireAuth";
+import { getUserId, requireAuth } from "../middleware/requireAuth";
+import { disconnectUser } from "../realtime";
 import { parseBody } from "../validation/parseBody";
 import bcrypt from "bcrypt";
 import type { Db } from "../db/database";
-import {
-  addUser,
-  findUserByEmail,
-  findUserById,
-  findUserByUsername,
-} from "../repositories/userRepository";
+import { addUser, findUserByEmail, findUserById, findUserByUsername } from "../repositories/userRepository";
 
 const BCRYPT_ROUNDS = 10; // for password hash with bcrypt
 
@@ -79,9 +75,7 @@ export function authRouter(db: Db): Router {
           : ""; // returns error or empty string
 
       if (code.startsWith("SQLITE_CONSTRAINT")) {
-        res
-          .status(409)
-          .json({ error: "Oops! Email or username is already in use." });
+        res.status(409).json({ error: "Oops! Email or username is already in use." });
         return;
       }
 
@@ -153,12 +147,15 @@ export function authRouter(db: Db): Router {
   // Destroys the session, clears the "sid" cookie, answers 204.
   // Error if not logged in
   router.post("/logout", requireAuth, (req, res) => {
+    const userId = getUserId(req);
     req.session.destroy((err) => {
       if (err) {
         res.status(500).json({ error: "Failed to destroy session." });
         return;
       }
 
+      // Other open tabs must not keep getting this user's live updates.
+      disconnectUser(userId);
       res.clearCookie("sid");
       res.status(204).end();
     });

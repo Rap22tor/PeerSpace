@@ -5,9 +5,7 @@ const MIN_SESSION_SECRET_LENGTH = 32;
 function readSessionSecret(): string {
   const secret = process.env.SESSION_SECRET;
   if (secret === undefined || secret.length < MIN_SESSION_SECRET_LENGTH) {
-    throw new Error(
-      `SESSION_SECRET must be set and at least ${MIN_SESSION_SECRET_LENGTH} characters`,
-    );
+    throw new Error(`SESSION_SECRET must be set and at least ${MIN_SESSION_SECRET_LENGTH} characters`);
   }
   return secret;
 }

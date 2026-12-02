@@ -82,6 +82,11 @@ export interface CreateGroupResponse {
   group: GroupWithMembership;
 }
 
+// response body of PUT /api/groups/:id: the changed group with the editor's membership
+export interface UpdateGroupResponse {
+  group: GroupWithMembership;
+}
+
 // can be used for updating group info
 export interface UpdateGroupMetadataInput {
   title: string;

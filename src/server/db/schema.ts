@@ -8,7 +8,7 @@ export function initDb(db: Db): void {
       username TEXT UNIQUE NOT NULL,
       email TEXT UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
-      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+      created_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime'))
     );
   `);
 
@@ -23,7 +23,7 @@ export function initDb(db: Db): void {
       max_capacity INTEGER NOT NULL CHECK (max_capacity BETWEEN 1 AND 50),
       invite_code TEXT UNIQUE,
       owner_id INTEGER NOT NULL,
-      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      created_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')),
       FOREIGN KEY (owner_id) REFERENCES users(user_id) ON DELETE CASCADE
     );
   `);
@@ -36,7 +36,7 @@ export function initDb(db: Db): void {
       user_id INTEGER NOT NULL,
       role TEXT NOT NULL DEFAULT 'member', -- 'admin' or 'member'
       status TEXT NOT NULL DEFAULT 'approved', -- 'approved' or 'pending'
-      joined_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      joined_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')),
       FOREIGN KEY (group_id) REFERENCES groups(group_id) ON DELETE CASCADE,
       FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
       UNIQUE(group_id, user_id)
@@ -51,7 +51,7 @@ export function initDb(db: Db): void {
       title TEXT NOT NULL,
       scheduled_at DATETIME NOT NULL,
       meeting_link TEXT,
-      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      created_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')),
       FOREIGN KEY (group_id) REFERENCES groups(group_id) ON DELETE CASCADE
     );
   `);
@@ -63,7 +63,7 @@ export function initDb(db: Db): void {
       group_id INTEGER NOT NULL,
       user_id INTEGER NOT NULL,
       content TEXT NOT NULL,
-      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      created_at DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')),
       FOREIGN KEY (group_id) REFERENCES groups(group_id) ON DELETE CASCADE,
       FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
     );

@@ -8,11 +8,7 @@ interface CommentItemProps {
   onDelete: (commentId: number) => void;
 }
 
-export function CommentItem({
-  comment,
-  canDelete,
-  onDelete,
-}: CommentItemProps) {
+export function CommentItem({ comment, canDelete, onDelete }: CommentItemProps) {
   return (
     <li className="space-y-1.5 py-3 first:pt-0 last:pb-0">
       <div className="flex items-center justify-between gap-2 text-xs text-muted">
@@ -35,9 +31,7 @@ export function CommentItem({
           )}
         </div>
       </div>
-      <p className="pl-9 text-sm leading-relaxed wrap-break-word">
-        {comment.content}
-      </p>
+      <p className="pl-9 text-sm leading-relaxed wrap-break-word">{comment.content}</p>
     </li>
   );
 }
