@@ -70,3 +70,8 @@ export const createGroupSchema = z.object({
 
 // What the client sends. A type alias so it can be passed as a request body.
 export type CreateGroupRequest = z.input<typeof createGroupSchema>;
+
+// Body of PUT /api/groups/:id. Editing uses the same fields and rules as creating.
+export const updateGroupSchema = createGroupSchema;
+
+export type UpdateGroupRequest = z.input<typeof updateGroupSchema>;

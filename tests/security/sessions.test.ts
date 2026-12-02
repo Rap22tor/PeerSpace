@@ -131,17 +131,17 @@ describe("study session API", () => {
     expect(response.status).toBe(401);
   });
 
-  // Lists sessions by their actual instant and hides lists from non-approved users.
+  // Lists sessions by their wall-clock time and hides lists from non-approved users.
   it("lists sessions in time order for approved members only", async () => {
     const laterSessionId = createSession(
       groupId,
       "Later session",
-      "2026-12-01T01:30:00Z",
+      "2026-12-01T11:30:00",
     );
     const earlierSessionId = createSession(
       groupId,
       "Earlier session",
-      "2026-12-01T10:00:00+09:00",
+      "2026-12-01T10:00:00",
     );
 
     const response = await member.get(`/api/groups/${groupId}/sessions`);
@@ -161,12 +161,12 @@ describe("study session API", () => {
   });
 
   // Creates, replaces, and deletes a session as an approved group admin.
-  it("supports admin session CRUD and preserves the submitted timezone", async () => {
+  it("supports admin session CRUD and preserves the submitted wall-clock time", async () => {
     const createResponse = await admin
       .post(`/api/groups/${groupId}/sessions`)
       .send({
         title: "First session",
-        scheduledAt: "2026-12-01T10:00:00+09:00",
+        scheduledAt: "2026-12-01T10:00:00",
         meetingLink: "https://example.com/meeting",
       });
 
@@ -175,7 +175,7 @@ describe("study session API", () => {
     expect(createdSession).toMatchObject({
       group_id: groupId,
       title: "First session",
-      scheduled_at: "2026-12-01T10:00:00+09:00",
+      scheduled_at: "2026-12-01T10:00:00",
       meeting_link: "https://example.com/meeting",
     });
 
@@ -184,7 +184,7 @@ describe("study session API", () => {
       .put(`/api/groups/${groupId}/sessions/${sessionId}`)
       .send({
         title: "Updated session",
-        scheduledAt: "2026-12-02T09:30:00-05:00",
+        scheduledAt: "2026-12-02T09:30:00",
       });
 
     expect(updateResponse.status).toBe(200);
@@ -192,7 +192,7 @@ describe("study session API", () => {
       session_id: sessionId,
       group_id: groupId,
       title: "Updated session",
-      scheduled_at: "2026-12-02T09:30:00-05:00",
+      scheduled_at: "2026-12-02T09:30:00",
       meeting_link: null,
     });
 
@@ -208,14 +208,14 @@ describe("study session API", () => {
     const sessionId = createSession(
       groupId,
       "Existing session",
-      "2026-12-01T10:00:00+09:00",
+      "2026-12-01T10:00:00",
     );
 
     expect(
       (
         await member.post(`/api/groups/${groupId}/sessions`).send({
           title: "New session",
-          scheduledAt: "2026-12-02T10:00:00+09:00",
+          scheduledAt: "2026-12-02T10:00:00",
         })
       ).status,
     ).toBe(403);
@@ -223,7 +223,7 @@ describe("study session API", () => {
       (
         await member.put(`/api/groups/${groupId}/sessions/${sessionId}`).send({
           title: "Changed session",
-          scheduledAt: "2026-12-02T10:00:00+09:00",
+          scheduledAt: "2026-12-02T10:00:00",
         })
       ).status,
     ).toBe(403);
@@ -238,7 +238,7 @@ describe("study session API", () => {
     const sessionId = createSession(
       groupId,
       "Original group session",
-      "2026-12-01T10:00:00+09:00",
+      "2026-12-01T10:00:00",
     );
 
     expect(
@@ -247,7 +247,7 @@ describe("study session API", () => {
           .put(`/api/groups/${otherGroupId}/sessions/${sessionId}`)
           .send({
             title: "Wrong group",
-            scheduledAt: "2026-12-02T10:00:00+09:00",
+            scheduledAt: "2026-12-02T10:00:00",
           })
       ).status,
     ).toBe(404);
@@ -264,7 +264,7 @@ describe("study session API", () => {
       .post(`/api/groups/${groupId}/sessions`)
       .send({
         title: " ",
-        scheduledAt: "2026-12-01T10:00:00",
+        scheduledAt: "2026-12-01T10:00:00+09:00",
         meetingLink: "ftp://example.com",
       });
 
@@ -285,7 +285,7 @@ describe("study session API", () => {
       .put(`/api/groups/${groupId}/sessions/not-an-id`)
       .send({
         title: "Valid title",
-        scheduledAt: "2026-12-01T10:00:00+09:00",
+        scheduledAt: "2026-12-01T10:00:00",
       });
     expect(invalidSessionIdResponse.status).toBe(400);
     const invalidSessionId = readValidationResponse(
@@ -299,7 +299,7 @@ describe("study session API", () => {
   it("returns 404 for pending members and non-members on session creation", async () => {
     const payload = {
       title: "Unauthorized session",
-      scheduledAt: "2026-12-01T10:00:00+09:00",
+      scheduledAt: "2026-12-01T10:00:00",
     };
 
     expect(

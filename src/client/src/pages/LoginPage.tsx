@@ -50,7 +50,6 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       await login({ email: email.trim(), password });
-      // On success the auth state changes and GuestOnly redirects us.
     } catch (error) {
       setFormError(getFormErrorMessage(error));
     } finally {

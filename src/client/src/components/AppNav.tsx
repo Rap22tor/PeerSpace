@@ -6,7 +6,6 @@ interface NavItem {
 }
 
 export function AppNav() {
-  // List of nav items for this page
   const navItems: NavItem[] = [{ label: "My Groups", to: "/mygroups" }];
 
   return (

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Db } from "./db/database";
 import { authRouter } from "./routes/auth.routes";
 import { groupRouter } from "./routes/group.routes";
+import { membershipRouter } from "./routes/membership.routes";
 
 // Factory instead of a module-level app, so tests can pass an in-memory DB and skip listen().
 export function createApp(db: Db, sessionSecret: string) {
@@ -27,6 +28,8 @@ export function createApp(db: Db, sessionSecret: string) {
 
   app.use("/api", authRouter(db));
   app.use("/api/groups", groupRouter(db));
+  // join, join requests, leave and remove members
+  app.use("/api/groups", membershipRouter(db));
 
   // Unknown API routes get JSON, not the React page.
   // TODO investiage

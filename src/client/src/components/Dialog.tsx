@@ -17,11 +17,9 @@ function isOutsideBox(
   return x < box.left || x > box.right || y < box.top || y > box.bottom;
 }
 
-// A modal on the native <dialog>. Children only render while open, so a form inside starts empty.
 export function Dialog({ open, onClose, title, children }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  // The mouse press started on the backdrop, so selecting text and releasing outside does not close.
   const pressedOnBackdrop = useRef(false);
 
   useEffect(() => {
@@ -42,7 +40,6 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
       ref={dialogRef}
       aria-labelledby={titleId}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-md border border-line bg-page p-0 text-fg backdrop:bg-scrim"
-      // Fires for Esc and for the programmatic close() above.
       onClose={onClose}
       onMouseDown={(event) => {
         pressedOnBackdrop.current = isOutsideBox(

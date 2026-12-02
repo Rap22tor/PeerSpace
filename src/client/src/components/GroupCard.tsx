@@ -4,23 +4,25 @@ import type {
   MembershipStatus,
 } from "../../../shared/groupTypes";
 import { parseTags } from "../utils/tags";
+import { RowActionButton } from "./groupDetail/RowActionButton";
 import { VisibilityBadge } from "./VisibilityBadge";
 
 interface GroupCardProps {
   group: GroupSummary;
   memberCount: number;
   membershipStatus: MembershipStatus;
+  onRequestJoin?: () => void;
 }
 
 export function GroupCard({
   group,
   memberCount,
   membershipStatus,
+  onRequestJoin,
 }: GroupCardProps) {
   const isPrivate = group.is_private === 1;
-  // GET /api/groups/:id answers 404 for a private group unless you are an
-  // approved member, so those cards are not links.
   const canViewDetails = !isPrivate || membershipStatus === "approved";
+  const canRequestJoin = isPrivate && membershipStatus === null;
   const tags = parseTags(group.tags);
 
   let statusLabel: string | null = null;
@@ -65,6 +67,12 @@ export function GroupCard({
 
         {statusLabel && (
           <span className="font-medium text-current">{statusLabel}</span>
+        )}
+
+        {canRequestJoin && onRequestJoin !== undefined && (
+          <RowActionButton onClick={onRequestJoin}>
+            Request to join
+          </RowActionButton>
         )}
       </div>
     </>

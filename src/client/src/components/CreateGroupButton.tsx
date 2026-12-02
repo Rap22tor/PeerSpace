@@ -4,11 +4,9 @@ import { Button } from "./Button";
 import { CreateGroupDialog } from "./CreateGroupDialog";
 
 interface CreateGroupButtonProps {
-  // Called with the new group after it was created. Use it to refresh a list.
-  onCreated?: (group: GroupWithMembership) => void;
+  onCreated?: (group: GroupWithMembership) => void; // callback
 }
 
-// A "Create group" button that opens the create-group dialog.
 export function CreateGroupButton({ onCreated }: CreateGroupButtonProps) {
   const [open, setOpen] = useState(false);
 

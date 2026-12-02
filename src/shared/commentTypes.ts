@@ -11,3 +11,13 @@ export interface CreateCommentInput {
   userId: number;
   content: string;
 }
+
+// response body of GET /api/groups/:id/comments
+export interface CommentListResponse {
+  comments: CommentWithAuthor[];
+}
+
+// response body of POST /api/groups/:id/comments
+export interface CreateCommentResponse {
+  commentId: number;
+}

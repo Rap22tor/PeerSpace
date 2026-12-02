@@ -1,12 +1,12 @@
 import { z } from "zod";
 
-// Validates the title, timezone-aware schedule, and optional meeting URL.
 const studySessionFieldsSchema = z.object({
   title: z.string().trim().min(1, "Enter a session title"),
-  scheduledAt: z.iso.datetime({
-    offset: true,
-    error: "Enter a valid date and time with a timezone",
-  }),
+  scheduledAt: z.iso
+    .datetime({ local: true, error: "Enter a valid date and time" })
+    .refine((value) => {
+      return !value.endsWith("Z");
+    }, "Enter a date and time without a time zone"),
   meetingLink: z
     .url({
       protocol: /^https?$/,
@@ -15,8 +15,8 @@ const studySessionFieldsSchema = z.object({
     .optional(),
 });
 
-// Validates the body used to create a study session.
 export const createStudySessionSchema = studySessionFieldsSchema;
 
-// Validates the full replacement body used to update a study session.
 export const updateStudySessionSchema = studySessionFieldsSchema;
+
+export type StudySessionRequest = z.input<typeof studySessionFieldsSchema>;

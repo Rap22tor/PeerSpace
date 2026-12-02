@@ -4,7 +4,6 @@ interface CheckboxFieldProps {
   onChange: (checked: boolean) => void;
 }
 
-// A labelled checkbox. Clicking the label text toggles it too.
 export function CheckboxField({
   label,
   checked,

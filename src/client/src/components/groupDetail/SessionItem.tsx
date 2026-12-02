@@ -22,7 +22,14 @@ export function SessionItem({
           {new Date(session.scheduled_at).toLocaleString()}
         </p>
         {session.meeting_link && (
-          <p className="truncate text-xs text-accent">{session.meeting_link}</p>
+          <a
+            href={session.meeting_link}
+            target="_blank"
+            rel="noreferrer"
+            className="block truncate text-xs text-accent hover:underline"
+          >
+            {session.meeting_link}
+          </a>
         )}
       </div>
 

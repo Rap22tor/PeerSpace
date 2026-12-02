@@ -5,7 +5,6 @@ interface ToastRegionProps {
   children: ReactNode;
 }
 
-// Live region at the bottom of the screen that ToastProvider renders toasts into.
 export function ToastRegion({ children }: ToastRegionProps) {
   return (
     <div
@@ -19,15 +18,11 @@ export function ToastRegion({ children }: ToastRegionProps) {
 
 interface ToastProps {
   children: ReactNode;
-  // Called when the toast times out or the user closes it. The parent removes it.
   onDismiss: () => void;
-  // Milliseconds until the toast dismisses itself.
   duration?: number;
 }
 
-// A short confirmation that goes away by itself. Use it through useToast().
 export function Toast({ children, onDismiss, duration = 5000 }: ToastProps) {
-  // Ref, so a new onDismiss from a re-render does not restart the timer.
   const onDismissRef = useRef(onDismiss);
   useEffect(() => {
     onDismissRef.current = onDismiss;

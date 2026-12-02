@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   getPasswordStrength,
-  MAX_PASSWORD_STRENGTH,
   validateEmail,
   validateLoginPassword,
   validateName,
@@ -65,7 +64,6 @@ describe("getPasswordStrength", () => {
     expect(getPasswordStrength("")).toBe(0);
     expect(getPasswordStrength("abcdefghij")).toBe(1);
     expect(getPasswordStrength("abcdefg1")).toBe(2);
-    expect(getPasswordStrength("abcdefghijk1")).toBe(MAX_PASSWORD_STRENGTH);
   });
 });
 

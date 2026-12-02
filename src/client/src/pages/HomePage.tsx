@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchGroups } from "../api/group";
+import { fetchGroups, joinGroup } from "../api/group";
 import { useAuth } from "../auth/AuthContext";
+import { getFormErrorMessage } from "../auth/errors";
 import { ApiError } from "../backendRaw";
 import { CreateGroupButton } from "../components/CreateGroupButton";
 import { GroupCard } from "../components/GroupCard";
@@ -12,8 +13,6 @@ import {
 import { useToast } from "../toast/ToastContext";
 import { type CatalogGroupItem } from "../../../shared/groupTypes";
 
-// The landing page for signed-in users: a welcome header with the "Create group"
-// button, followed by the catalog of all groups.
 
 type VisibilityFilter = "all" | "public" | "private";
 
@@ -31,7 +30,6 @@ export function HomePage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // Bumped after a group is created, so the effect below loads the list again
   const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
@@ -64,7 +62,18 @@ export function HomePage() {
     };
   }, [filter, reloadCount]);
 
-  // Client-side filtering by title and tags for instant search feedback
+  async function handleRequestJoin(group: CatalogGroupItem) {
+    try {
+      await joinGroup(group.group_id);
+      showToast(`Request to join “${group.title}” sent.`);
+      setReloadCount((count) => {
+        return count + 1;
+      });
+    } catch (err) {
+      showToast(getFormErrorMessage(err));
+    }
+  }
+
   const visibleGroups = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
     if (!normalizedQuery) {
@@ -152,6 +161,9 @@ export function HomePage() {
                   group={group}
                   memberCount={group.member_count}
                   membershipStatus={group.membership_status}
+                  onRequestJoin={() => {
+                    void handleRequestJoin(group);
+                  }}
                 />
               );
             })}

@@ -8,7 +8,6 @@ interface UserResponse {
   user: CurrentUser;
 }
 
-// GET /api/me. Rejects with a 401 ApiError when nobody is signed in.
 export async function fetchCurrentUser(): Promise<CurrentUser> {
   const response = await get<UserResponse>("/me");
   return response.user;

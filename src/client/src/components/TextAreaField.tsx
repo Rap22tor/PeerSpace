@@ -8,12 +8,10 @@ interface TextAreaFieldProps {
   rows?: number;
   placeholder?: string;
   hint?: string;
-  // Shown under the field and announced to screen readers when it appears.
   error?: ReactNode;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
-// A labelled multi-line input with the same underline look as TextField.
 export function TextAreaField({
   label,
   value,

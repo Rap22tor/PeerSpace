@@ -1,5 +1,3 @@
-// Auth form validators: an error message, or undefined if valid. Rules live in src/shared/authSchemas.ts.
-
 import {
   emailSchema,
   loginPasswordSchema,
@@ -20,7 +18,6 @@ export interface PasswordRule {
   test: (password: string) => boolean;
 }
 
-// Only for the checklist in the UI. The schema in shared/ is what enforces them.
 export const passwordRules: readonly PasswordRule[] = [
   {
     id: "length",
@@ -39,9 +36,6 @@ export const passwordRules: readonly PasswordRule[] = [
 ];
 
 export const PASSWORD_HINT = `At least ${MIN_PASSWORD_LENGTH} characters, with one number.`;
-
-// One point per met rule, plus one if all are met and the password is long.
-export const MAX_PASSWORD_STRENGTH = passwordRules.length + 1;
 
 export function getPasswordStrength(password: string): number {
   const metCount = passwordRules.filter((rule) => {

@@ -4,7 +4,6 @@ interface IconProps {
   children: ReactNode;
 }
 
-// Small inline icons that follow the text colour and size of their parent.
 function Icon({ children }: IconProps) {
   return (
     <svg

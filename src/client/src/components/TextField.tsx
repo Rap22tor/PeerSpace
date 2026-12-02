@@ -5,21 +5,17 @@ interface TextFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  type?: "text" | "email" | "password" | "number";
+  type?: "text" | "email" | "password" | "number" | "url" | "datetime-local";
   autoComplete?: string;
   placeholder?: string;
   hint?: string;
-  // Shown under the field and announced to screen readers when it appears.
   error?: ReactNode;
-  // Shows a tick at the end of the field.
   valid?: boolean;
-  // Id of another element that describes this field (for example a rules list).
   describedBy?: string;
   autoFocus?: boolean;
   ref?: Ref<HTMLInputElement>;
 }
 
-// A labelled underline input. Password fields get a show/hide toggle.
 export function TextField({
   label,
   value,
@@ -42,7 +38,6 @@ export function TextField({
   const errorId = `${id}-error`;
   const isPassword = type === "password";
 
-  // Number inputs without the browser's spinner arrows.
   const numberClasses =
     type === "number"
       ? "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -59,7 +54,6 @@ export function TextField({
     describedIds.push(describedBy);
   }
 
-  // Only one set of state classes, or an invalid focused field would turn blue.
   const controlState = hasError
     ? "border-danger shadow-[0_1px_0_0_var(--color-danger)]"
     : "border-field focus-within:border-accent focus-within:shadow-[0_1px_0_0_var(--color-accent)]";

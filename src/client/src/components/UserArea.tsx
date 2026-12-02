@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { getFormErrorMessage } from "../auth/errors";
 
-// The signed-in user's name and the sign out button.
 export function UserArea() {
   const { user, logout } = useAuth();
   const [error, setError] = useState<string | null>(null);
@@ -11,7 +10,6 @@ export function UserArea() {
     setError(null);
     try {
       await logout();
-      // RequireAuth sends us to the sign in page once the state is cleared.
     } catch (caught) {
       setError(getFormErrorMessage(caught));
     }
@@ -25,10 +23,6 @@ export function UserArea() {
         </span>
       ) : null}
       <span className="min-w-0 truncate font-medium">{user?.username}</span>
-
-      {
-        // Placeholder sign out button for now until we have a proper profile section
-      }
 
       <button
         type="button"

@@ -1,5 +1,8 @@
 import { Db } from "../db/database";
-import { ApprovedGroupMemberItem } from "../../shared/groupMemberTypes";
+import {
+  ApprovedGroupMemberItem,
+  PendingMembershipRequestItem,
+} from "../../shared/groupMemberTypes";
 
 // Get group members list (only 'approved' status)
 export function getGroupMembers(
@@ -21,6 +24,28 @@ export function getGroupMembers(
   return statement.all(groupId) as ApprovedGroupMemberItem[];
 }
 
+// Get open join requests of a group (only 'pending' status), oldest first
+export function getPendingRequests(
+  db: Db,
+  groupId: number,
+): PendingMembershipRequestItem[] {
+  const statement = db.prepare(`
+    SELECT
+      gm.membership_id,
+      gm.group_id,
+      u.user_id,
+      u.username,
+      gm.status,
+      gm.joined_at
+    FROM group_members gm
+    JOIN users u ON gm.user_id = u.user_id
+    WHERE gm.group_id = ? AND gm.status = 'pending'
+    ORDER BY gm.joined_at ASC
+  `);
+
+  return statement.all(groupId) as PendingMembershipRequestItem[];
+}
+
 export function addGroupMember(
   db: Db,
   groupId: number,
@@ -36,14 +61,14 @@ export function addGroupMember(
   return Number(result.lastInsertRowid);
 }
 
-// Approve new request
-export function approveMember(db: Db, membershipId: number): number {
+// Approve a join request. Scoped to the group, so a request of another group can't be approved.
+export function approveMember(db: Db, groupId: number, userId: number): number {
   const statement = db.prepare(`
-    UPDATE group_members 
-    SET status = 'approved' 
-    WHERE membership_id = ?
+    UPDATE group_members
+    SET status = 'approved'
+    WHERE group_id = ? AND user_id = ? AND status = 'pending'
   `);
-  return statement.run(membershipId).changes; // number of changed lines (1/0)
+  return statement.run(groupId, userId).changes; 
 }
 
 // Decline new request OR remove a member from a group

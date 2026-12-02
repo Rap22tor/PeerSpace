@@ -1,50 +1,127 @@
-import type { MembershipStatus } from "../../../../shared/groupTypes";
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import type { GroupDetail } from "../../../../shared/groupTypes";
+import { joinGroup, removeMember } from "../../api/group";
+import { getFormErrorMessage } from "../../auth/errors";
+import { useToast } from "../../toast/ToastContext";
 import { Button } from "../Button";
+import { ConfirmDialog } from "../ConfirmDialog";
+import { AdminGroupActions } from "./AdminGroupActions";
 
 interface MembershipActionProps {
-  groupId: number;
+  group: GroupDetail;
+  currentUserId: number | undefined;
   isAdmin: boolean;
-  membershipStatus: MembershipStatus;
+  isOwner: boolean;
+  onChanged: () => void; // callback
 }
 
 export function MembershipAction({
-  groupId,
+  group,
+  currentUserId,
   isAdmin,
-  membershipStatus,
+  isOwner,
+  onChanged,
 }: MembershipActionProps) {
-  // Placeholders until the edit page and the join endpoint exist.
-  function handleEditGroup() {
-    console.log("Edit group", { groupId });
+  const navigate = useNavigate();
+  const { showToast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
+
+  async function handleJoin() {
+    setBusy(true);
+    try {
+      const status = await joinGroup(group.group_id);
+      if (status === "approved") {
+        showToast(`You joined “${group.title}”.`);
+      } else {
+        showToast(`Request to join “${group.title}” sent.`);
+      }
+      onChanged();
+    } catch (err) {
+      showToast(getFormErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function handleRequestJoin() {
-    console.log("Request to join", { groupId });
+  async function handleLeave() {
+    setConfirmLeaveOpen(false);
+    if (currentUserId === undefined) {
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await removeMember(group.group_id, currentUserId);
+      showToast(`You left “${group.title}”.`);
+      // A private group can't be opened anymore after leaving, so go back home.
+      void navigate("/");
+    } catch (err) {
+      showToast(getFormErrorMessage(err));
+      setBusy(false);
+    }
   }
 
   if (isAdmin) {
     return (
-      <Button type="button" onClick={handleEditGroup}>
-        Edit Group
-      </Button>
+      <AdminGroupActions
+        group={group}
+        isOwner={isOwner}
+        onChanged={onChanged}
+      />
     );
   }
-  if (membershipStatus === "approved") {
+
+  if (group.membership_status === "approved") {
     return (
-      <p className="rounded-md bg-success-soft px-3 py-2 text-center text-sm font-medium text-success">
-        You are a member.
-      </p>
+      <div className="flex flex-col gap-2">
+        <p className="rounded-md bg-success-soft px-3 py-2 text-center text-sm font-medium text-success">
+          You are a member.
+        </p>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => {
+            setConfirmLeaveOpen(true);
+          }}
+        >
+          Leave group
+        </Button>
+        <ConfirmDialog
+          open={confirmLeaveOpen}
+          title="Leave group"
+          message={`Do you want to leave “${group.title}”?`}
+          confirmLabel="Leave group"
+          onConfirm={() => {
+            void handleLeave();
+          }}
+          onClose={() => {
+            setConfirmLeaveOpen(false);
+          }}
+        />
+      </div>
     );
   }
-  if (membershipStatus === "pending") {
+
+  if (group.membership_status === "pending") {
     return (
       <p className="rounded-md bg-warning-soft px-3 py-2 text-center text-sm font-medium text-warning">
         Request sent.
       </p>
     );
   }
+
   return (
-    <Button type="button" onClick={handleRequestJoin}>
-      Request to Join
+    <Button
+      type="button"
+      disabled={busy}
+      onClick={() => {
+        void handleJoin();
+      }}
+    >
+      {busy ? "Joining…" : "Join group"}
     </Button>
   );
 }

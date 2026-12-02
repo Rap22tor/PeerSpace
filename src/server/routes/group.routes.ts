@@ -1,30 +1,40 @@
 import { randomBytes } from "node:crypto";
 import { Router } from "express";
 import { createCommentSchema } from "../../shared/commentSchemas";
-import type { CommentWithAuthor } from "../../shared/commentTypes";
+import type {
+  CommentListResponse,
+  CreateCommentResponse,
+} from "../../shared/commentTypes";
 import {
   createGroupSchema,
   groupListQuerySchema,
+  updateGroupSchema,
 } from "../../shared/groupSchemas";
 import {
   createStudySessionSchema,
   updateStudySessionSchema,
 } from "../../shared/sessionSchemas";
-import type { StudySession } from "../../shared/sessionTypes";
+import type {
+  StudySessionListResponse,
+  StudySessionResponse,
+} from "../../shared/sessionTypes";
 import type {
   CreateGroupResponse,
   GroupDetailResponse,
   GroupListResponse,
   GroupWithMembership,
   MyGroupsResponse,
+  UpdateGroupResponse,
 } from "../../shared/groupTypes";
 import type { Db } from "../db/database";
 import { getUserId, requireAuth } from "../middleware/requireAuth";
 import {
   addGroup,
+  deleteGroup,
   getGroups,
   getGroupWithUserMembership,
   getUserGroups,
+  updateGroupMetadata,
 } from "../repositories/groupRepository";
 import { getGroupMembers } from "../repositories/groupMemberRepository";
 import {
@@ -194,6 +204,94 @@ export function groupRouter(db: Db): Router {
     res.status(200).json(body);
   });
 
+  // PUT /api/groups/:id
+  router.put("/:id", (req, res) => {
+    const groupId = parseIdParam(req.params.id);
+    if (groupId === undefined) {
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
+      return;
+    }
+
+    // Loads the group with the signed-in user's membership. Only approved admins may edit.
+    const userId = getUserId(req);
+    const group = getGroupWithUserMembership(db, groupId, userId);
+    if (!group || group.status !== "approved") {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+    if (group.role !== "admin") {
+      res.status(403).json({ error: "Only group admins can edit the group" });
+      return;
+    }
+
+    // Same fields and rules as creating a group.
+    const result = parseBody(updateGroupSchema, req.body);
+    if (!result.ok) {
+      res.status(400).json({ error: "Invalid input", fields: result.fields });
+      return;
+    }
+    const { title, description, tags, isPrivate, maxCapacity } = result.value;
+
+    // The capacity can't go below the number of members the group already has.
+    const memberCount = getGroupMembers(db, group.group_id).length;
+    if (maxCapacity < memberCount) {
+      res.status(400).json({
+        error: "Invalid input",
+        fields: {
+          maxCapacity: `Choose ${memberCount} or more, the group already has ${memberCount} members`,
+        },
+      });
+      return;
+    }
+
+    updateGroupMetadata(db, group.group_id, {
+      title,
+      description,
+      tags,
+      maxCapacity,
+      isPrivate: isPrivate ? 1 : 0,
+    });
+
+    const updatedGroup = getGroupWithUserMembership(db, group.group_id, userId);
+    if (updatedGroup === undefined) {
+      throw new Error(`Group ${group.group_id} not found after updating it`);
+    }
+
+    const body: UpdateGroupResponse = { group: updatedGroup };
+    res.status(200).json(body);
+  });
+
+  // DELETE /api/groups/:id
+  router.delete("/:id", (req, res) => {
+    const groupId = parseIdParam(req.params.id);
+    if (groupId === undefined) {
+      res
+        .status(400)
+        .json({ error: "Invalid input", fields: { id: "Invalid group id" } });
+      return;
+    }
+
+    const userId = getUserId(req);
+    const group = getGroupWithUserMembership(db, groupId, userId);
+    if (!group || group.status !== "approved") {
+      res.status(404).json({ error: "Group not found" });
+      return;
+    }
+    // Only the owner, so another admin can't delete someone else's group.
+    if (group.owner_id !== userId) {
+      res
+        .status(403)
+        .json({ error: "Only the group owner can delete the group" });
+      return;
+    }
+
+    // Members, sessions and comments go too (ON DELETE CASCADE in schema.ts).
+    deleteGroup(db, group.group_id);
+    res.status(204).end();
+  });
+
   // GET /api/groups/:id/comments
   router.get("/:id/comments", (req, res) => {
     // Parses the group ID from the route.
@@ -215,8 +313,10 @@ export function groupRouter(db: Db): Router {
     }
 
     // Returns comments with their authors in chronological order.
-    const comments: CommentWithAuthor[] = getGroupComments(db, group.group_id);
-    res.status(200).json({ comments });
+    const body: CommentListResponse = {
+      comments: getGroupComments(db, group.group_id),
+    };
+    res.status(200).json(body);
   });
 
   // POST /api/groups/:id/comments
@@ -260,7 +360,8 @@ export function groupRouter(db: Db): Router {
       userId,
       content: result.value.content,
     });
-    res.status(201).json({ commentId });
+    const body: CreateCommentResponse = { commentId };
+    res.status(201).json(body);
   });
 
   // DELETE /api/groups/:id/comments/:commentId
@@ -336,8 +437,10 @@ export function groupRouter(db: Db): Router {
     }
 
     // Returns the group's sessions ordered by their scheduled instant.
-    const sessions: StudySession[] = getGroupStudySessions(db, group.group_id);
-    res.status(200).json({ sessions });
+    const body: StudySessionListResponse = {
+      sessions: getGroupStudySessions(db, group.group_id),
+    };
+    res.status(200).json(body);
   });
 
   // POST /api/groups/:id/sessions
@@ -383,7 +486,8 @@ export function groupRouter(db: Db): Router {
       throw new Error("Created study session could not be loaded");
     }
 
-    res.status(201).json({ session: createdSession });
+    const body: StudySessionResponse = { session: createdSession };
+    res.status(201).json(body);
   });
 
   // PUT /api/groups/:id/sessions/:sessionId
@@ -454,7 +558,8 @@ export function groupRouter(db: Db): Router {
       return;
     }
 
-    res.status(200).json({ session: updatedSession });
+    const body: StudySessionResponse = { session: updatedSession };
+    res.status(200).json(body);
   });
 
   // DELETE /api/groups/:id/sessions/:sessionId

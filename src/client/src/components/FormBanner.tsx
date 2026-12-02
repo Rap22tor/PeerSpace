@@ -5,7 +5,6 @@ interface FormBannerProps {
   children: ReactNode;
 }
 
-// An error that belongs to the whole form, not to one field.
 export function FormBanner({ children }: FormBannerProps) {
   return (
     <div

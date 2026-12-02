@@ -1,23 +1,47 @@
 import { useState, type FormEvent } from "react";
+import { addComment } from "../../api/comment";
+import { getFormErrorMessage } from "../../auth/errors";
 import { Button } from "../Button";
+import { FormBanner } from "../FormBanner";
 
 interface AddCommentFormProps {
-  onSubmit: (content: string) => void;
+  groupId: number;
+  onAdded: () => void; // callback after comment action
 }
 
-export function AddCommentForm({ onSubmit }: AddCommentFormProps) {
+export function AddCommentForm({ groupId, onAdded }: AddCommentFormProps) {
   const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const trimmed = comment.trim();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (trimmed) {
-      onSubmit(trimmed);
+    if (!trimmed || submitting) {
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    try {
+      await addComment(groupId, trimmed);
+      setComment("");
+      onAdded();
+    } catch (err) {
+      setError(getFormErrorMessage(err));
+    } finally {
+      setSubmitting(false);
     }
   }
 
   return (
-    <form className="mt-4 flex flex-col gap-4" onSubmit={handleSubmit}>
+    <form
+      className="mt-4 flex flex-col gap-4"
+      onSubmit={(event) => {
+        void handleSubmit(event);
+      }}
+    >
+      {error !== null ? <FormBanner>{error}</FormBanner> : null}
       <input
         className="w-full rounded-xl border border-line p-4 shadow-xs"
         aria-label="New comment"
@@ -27,7 +51,11 @@ export function AddCommentForm({ onSubmit }: AddCommentFormProps) {
           setComment(event.target.value);
         }}
       />
-      {trimmed && <Button>Send Comment</Button>}
+      {trimmed && (
+        <Button disabled={submitting}>
+          {submitting ? "Sending…" : "Send Comment"}
+        </Button>
+      )}
     </form>
   );
 }

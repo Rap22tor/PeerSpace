@@ -6,7 +6,6 @@ interface ButtonLinkProps {
   children: ReactNode;
 }
 
-// A link that looks like the full-width primary Button.
 export function ButtonLink({ to, children }: ButtonLinkProps) {
   return (
     <Link

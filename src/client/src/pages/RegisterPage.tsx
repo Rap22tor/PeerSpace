@@ -28,7 +28,6 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<RegisterErrors>({});
-  // The server's message when the email is taken (409), shown with a sign in link.
   const [emailTaken, setEmailTaken] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -73,7 +72,6 @@ export function RegisterPage() {
         email: email.trim(),
         password,
       });
-      // On success the auth state changes and GuestOnly redirects us.
     } catch (error) {
       handleSubmitError(error);
     } finally {

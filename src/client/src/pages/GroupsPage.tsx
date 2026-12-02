@@ -19,8 +19,7 @@ const STATUS_OPTIONS: readonly FilterOption<MembershipStatusFilter>[] = [
 
 export function GroupsPage() {
   const [groups, setGroups] = useState<UserGroupCardItem[]>([]);
-  const [statusFilter, setStatusFilter] =
-    useState<MembershipStatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<MembershipStatusFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
